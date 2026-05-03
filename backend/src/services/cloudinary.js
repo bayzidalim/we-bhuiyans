@@ -12,11 +12,10 @@ const cloudinary = require('cloudinary').v2;
 // Initialize Cloudinary from environment variable
 // CLOUDINARY_URL format: cloudinary://API_KEY:API_SECRET@CLOUD_NAME
 if (!process.env.CLOUDINARY_URL) {
-  console.error('❌ CLOUDINARY_URL environment variable is not set');
+  process.stderr.write('[cloudinary] FATAL: CLOUDINARY_URL environment variable is not set\n');
 } else {
-  // Cloudinary auto-configures from CLOUDINARY_URL env var
   cloudinary.config();
-  console.log('✅ Cloudinary configured for cloud:', cloudinary.config().cloud_name);
+  process.stdout.write(`[cloudinary] Configured for cloud: ${cloudinary.config().cloud_name}\n`);
 }
 
 /**
@@ -61,11 +60,10 @@ async function uploadImage(buffer, options = {}) {
       },
       (error, result) => {
         if (error) {
-          console.error('❌ Cloudinary upload error:', error.message);
-          console.error('   Error details:', JSON.stringify(error, null, 2));
+          process.stderr.write(`[cloudinary] Upload error: ${error.message}\n`);
           reject(error);
         } else {
-          console.log('✅ Cloudinary upload success:', result.public_id);
+          process.stdout.write(`[cloudinary] Upload success: ${result.public_id}\n`);
           resolve({
             public_id: result.public_id,
             secure_url: result.secure_url,
@@ -93,10 +91,10 @@ async function uploadImage(buffer, options = {}) {
 async function deleteImage(publicId) {
   try {
     const result = await cloudinary.uploader.destroy(publicId);
-    console.log('✅ Cloudinary delete result:', result);
+    process.stdout.write(`[cloudinary] Delete result for ${publicId}: ${result.result}\n`);
     return result;
   } catch (error) {
-    console.error('❌ Cloudinary delete error:', error.message);
+    process.stderr.write(`[cloudinary] Delete error: ${error.message}\n`);
     throw error;
   }
 }
@@ -139,7 +137,7 @@ async function testConnection() {
     const result = await cloudinary.api.ping();
     return { success: true, status: result.status };
   } catch (error) {
-    console.error('❌ Cloudinary connection test failed:', error.message);
+    process.stderr.write(`[cloudinary] Connection test failed: ${error.message}\n`);
     return { success: false, error: error.message };
   }
 }

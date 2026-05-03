@@ -59,7 +59,7 @@ async function adminRoutes(fastify, options) {
       const { rows } = await client.query(query);
       return rows;
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Database error', details: err.message });
     } finally {
       client.release();
@@ -79,7 +79,7 @@ async function adminRoutes(fastify, options) {
       }
       return rows[0];
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Database error', details: err.message });
     } finally {
       client.release();
@@ -133,7 +133,7 @@ async function adminRoutes(fastify, options) {
       };
 
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Database error', details: err.message });
     } finally {
       client.release();
@@ -175,7 +175,7 @@ async function adminRoutes(fastify, options) {
       const { rows } = await client.query(query, values);
       return rows[0];
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Database error', details: err.message });
     } finally {
       client.release();
@@ -205,7 +205,7 @@ async function adminRoutes(fastify, options) {
       const { rows } = await client.query(query, [husband_id, wife_id, marriage_year, created_by]);
       return rows[0];
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Database error', details: err.message });
     } finally {
       client.release();
@@ -240,7 +240,7 @@ async function adminRoutes(fastify, options) {
       }
       return rows[0];
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Database error', details: err.message });
     } finally {
       client.release();
@@ -260,7 +260,7 @@ async function adminRoutes(fastify, options) {
       user_id 
     } = request.body;
 
-    console.log('UPDATE MEMBER HIT', request.params.id, request.body);
+    fastify.log.info('UPDATE MEMBER HIT', request.params.id, request.body);
 
     if (!full_name) {
       return reply.code(400).send({ error: 'full_name is required' });
@@ -296,7 +296,7 @@ async function adminRoutes(fastify, options) {
       }
       return rows[0];
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Database error', details: err.message });
     } finally {
       client.release();
@@ -315,7 +315,7 @@ async function adminRoutes(fastify, options) {
       }
       return { message: 'Member deleted', id };
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       if (err.code === '23503') { // ForeignKeyViolation
          return reply.code(400).send({ error: 'Cannot delete member because they are linked as a parent or spouse.' });
       }
@@ -537,7 +537,7 @@ async function adminRoutes(fastify, options) {
       }
       return { message: 'Marriage deleted', id };
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Database error', details: err.message });
     } finally {
       client.release();
@@ -565,14 +565,14 @@ async function adminRoutes(fastify, options) {
     try {
       client = await pool.connect();
     } catch (err) {
-      console.error('DB connection failed:', err);
+      fastify.log.error('DB connection failed:', err);
       return reply.code(503).send({ error: 'Database unavailable' });
     }
     try {
       const { rows } = await client.query(query);
       return rows;
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Failed to load albums', code: err.code });
     } finally {
       client.release();
@@ -586,7 +586,7 @@ async function adminRoutes(fastify, options) {
     try {
       client = await pool.connect();
     } catch (err) {
-      console.error('DB connection failed:', err);
+      fastify.log.error('DB connection failed:', err);
       return reply.code(503).send({ error: 'Database unavailable' });
     }
     try {
@@ -610,7 +610,7 @@ async function adminRoutes(fastify, options) {
       }
       return { ...albumRes.rows[0], photos: photosRes.rows };
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Failed to load album', code: err.code });
     } finally {
       client.release();
@@ -633,7 +633,7 @@ async function adminRoutes(fastify, options) {
     try {
       client = await pool.connect();
     } catch (err) {
-      console.error('DB connection failed:', err);
+      fastify.log.error('DB connection failed:', err);
       return reply.code(503).send({ error: 'Database unavailable' });
     }
     try {
@@ -647,7 +647,7 @@ async function adminRoutes(fastify, options) {
       }).catch(() => {});
       return album;
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Failed to create album', code: err.code });
     } finally {
       client.release();
@@ -671,7 +671,7 @@ async function adminRoutes(fastify, options) {
     try {
       client = await pool.connect();
     } catch (err) {
-      console.error('DB connection failed:', err);
+      fastify.log.error('DB connection failed:', err);
       return reply.code(503).send({ error: 'Database unavailable' });
     }
     try {
@@ -681,7 +681,7 @@ async function adminRoutes(fastify, options) {
       }
       return rows[0];
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Failed to update album', code: err.code });
     } finally {
       client.release();
@@ -695,7 +695,7 @@ async function adminRoutes(fastify, options) {
     try {
       client = await pool.connect();
     } catch (err) {
-      console.error('DB connection failed:', err);
+      fastify.log.error('DB connection failed:', err);
       return reply.code(503).send({ error: 'Database unavailable' });
     }
     try {
@@ -708,7 +708,7 @@ async function adminRoutes(fastify, options) {
       }
       return { message: 'Album deleted', id };
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Failed to delete album', code: err.code });
     } finally {
       client.release();
@@ -740,7 +740,7 @@ async function adminRoutes(fastify, options) {
     try {
       client = await pool.connect();
     } catch (err) {
-      console.error('DB connection failed:', err);
+      fastify.log.error('DB connection failed:', err);
       return reply.code(503).send({ error: 'Database unavailable' });
     }
     try {
@@ -762,7 +762,7 @@ async function adminRoutes(fastify, options) {
         offset: parseInt(offset)
       };
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Failed to load photos', code: err.code });
     } finally {
       client.release();
@@ -782,7 +782,7 @@ async function adminRoutes(fastify, options) {
     try {
       client = await pool.connect();
     } catch (err) {
-      console.error('DB connection failed:', err);
+      fastify.log.error('DB connection failed:', err);
       return reply.code(503).send({ error: 'Database unavailable' });
     }
     try {
@@ -792,7 +792,7 @@ async function adminRoutes(fastify, options) {
       }
       return rows[0];
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Failed to load photo', code: err.code });
     } finally {
       client.release();
@@ -831,7 +831,7 @@ async function adminRoutes(fastify, options) {
     try {
       client = await pool.connect();
     } catch (err) {
-      console.error('DB connection failed:', err);
+      fastify.log.error('DB connection failed:', err);
       return reply.code(503).send({ error: 'Database unavailable' });
     }
     try {
@@ -857,7 +857,7 @@ async function adminRoutes(fastify, options) {
       
       return photo;
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       if (err.code === '23505') { // Unique violation
         return reply.code(400).send({ error: 'Photo with this public_id already exists' });
       }
@@ -883,7 +883,7 @@ async function adminRoutes(fastify, options) {
     try {
       client = await pool.connect();
     } catch (err) {
-      console.error('DB connection failed:', err);
+      fastify.log.error('DB connection failed:', err);
       return reply.code(503).send({ error: 'Database unavailable' });
     }
     try {
@@ -893,7 +893,7 @@ async function adminRoutes(fastify, options) {
       }
       return rows[0];
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Failed to update photo', code: err.code });
     } finally {
       client.release();
@@ -907,7 +907,7 @@ async function adminRoutes(fastify, options) {
     try {
       client = await pool.connect();
     } catch (err) {
-      console.error('DB connection failed:', err);
+      fastify.log.error('DB connection failed:', err);
       return reply.code(503).send({ error: 'Database unavailable' });
     }
     try {
@@ -924,7 +924,7 @@ async function adminRoutes(fastify, options) {
         public_id: rows[0].public_id // For Cloudinary cleanup
       };
     } catch (err) {
-      console.error(err);
+      fastify.log.error(err);
       return reply.code(500).send({ error: 'Failed to delete photo', code: err.code });
     } finally {
       client.release();

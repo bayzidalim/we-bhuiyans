@@ -9,10 +9,13 @@ export interface MemberProfile {
   id: string;
   auth_user_id: string;
   email: string;
-  display_name: string; // Standardized
-  name: string; // API contract
-  full_name: string; // Legacy/DB
-  avatar_url?: string | null; // From API contract
+  /** Canonical display name — use this everywhere in the UI */
+  full_name: string;
+  /** @deprecated Use full_name. Kept for API backwards-compatibility. */
+  name?: string;
+  /** @deprecated Use full_name. Kept for API backwards-compatibility. */
+  display_name?: string;
+  avatar_url?: string | null;
   role: 'admin' | 'member' | 'guest';
   is_admin: boolean;
   status: string;

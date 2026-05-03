@@ -9,9 +9,8 @@ export default function Header() {
   const { user, profile, loading, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // Derive display name
-  // profile.name is from new API contract
-  const displayName = profile?.display_name || profile?.name || profile?.full_name || user?.user_metadata?.full_name || 'Member';
+  // Derive display name — full_name is the canonical field on MemberProfile
+  const displayName = profile?.full_name || user?.user_metadata?.full_name || 'Member';
   const avatarUrl = profile?.avatar_url || user?.user_metadata?.avatar_url || null;
 
   return (

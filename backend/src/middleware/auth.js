@@ -84,11 +84,8 @@ async function requireAdmin(request, reply) {
   const role = profile?.role;
   const isAdmin = profile?.is_admin;
 
-  // 2. Log Check
   if (request.log) {
     request.log.info(`[ADMIN CHECK] email=${email} role=${role} is_admin=${isAdmin}`);
-  } else {
-    console.log(`[ADMIN CHECK] email=${email} role=${role} is_admin=${isAdmin}`);
   }
 
   // 3. Verify

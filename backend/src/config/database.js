@@ -9,12 +9,13 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false },
 });
 
+// pg pool events fire before Fastify logger exists, so process.stdout/stderr is correct here
 pool.on('connect', () => {
-  console.log('✅ Connected to Supabase Postgres');
+  process.stdout.write('[db] Connected to Supabase Postgres\n');
 });
 
 pool.on('error', (err) => {
-  console.error('❌ Postgres pool error:', err);
+  process.stderr.write(`[db] Postgres pool error: ${err.message}\n`);
   process.exit(1);
 });
 

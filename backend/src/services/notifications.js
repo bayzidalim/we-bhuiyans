@@ -39,11 +39,11 @@ async function createNotification({ type, title, message, metadata = null }) {
       RETURNING id, created_at
     `;
     const { rows } = await client.query(query, [type, title, message, metadata]);
-    console.log(`📢 Notification created: [${type}] ${title} (id: ${rows[0].id})`);
+    process.stdout.write(`[notifications] Created: [${type}] ${title} (id: ${rows[0].id})\n`);
     return rows[0];
   } catch (err) {
-    // Log but don't throw - notifications are non-blocking
-    console.error('Failed to create notification:', err.message);
+    // Log but don't throw — notifications are non-blocking
+    process.stderr.write(`[notifications] Failed to create notification: ${err.message}\n`);
     return null;
   } finally {
     client.release();

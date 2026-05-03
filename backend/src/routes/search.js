@@ -3,7 +3,10 @@ const pool = require('../config/database');
 
 async function searchRoutes(fastify, options) {
   // Public GET /search?q=term
-  fastify.get('/', async (request, reply) => {
+  // Stricter rate limit: search runs 4 sequential DB queries
+  fastify.get('/', {
+    config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
+  }, async (request, reply) => {
     const { q = '' } = request.query;
     if (!q.trim()) {
       return { members: [], stories: [], photos: [] };

@@ -58,11 +58,7 @@ async function ensureUserProfile(request) {
     // But let's stick to the prompt's core requirement: "profile auto-creation".
     // I will log it.
 
-    if (request.log) {
-      request.log.info(`Ensured profile for user ${user.id}`);
-    } else {
-      console.log(`Ensured profile for user ${user.id}`);
-    }
+    request.log.info(`[userService] Ensured profile for user ${user.id}`);
 
     // Attach to request
     request.profile = newMember;
@@ -70,11 +66,7 @@ async function ensureUserProfile(request) {
     return newMember;
 
   } catch (err) {
-    if (request.log) {
-      request.log.error('Error in ensureUserProfile:', err);
-    } else {
-      console.error('Error in ensureUserProfile:', err);
-    }
+    request.log.error('[userService] Error in ensureUserProfile:', err);
     // Don't throw if we can help it? 
     // If we fail to create a profile, the user really can't do much. 
     // Throwing so the caller handles it or 500s is probably correct for a DB error.
