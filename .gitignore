@@ -1,7 +1,20 @@
-# production
+# Environment files — NEVER commit real secrets
+# .env.example files ARE safe to commit (they contain only placeholders)
 .env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
 backend/.env
+backend/.env.local
 frontend/.env.local
 
-.env
-backend/.env
+# Debug logs — never commit log files
+*.log
+logs/
+
+# Credential helper scripts — never commit these
+backend/get-token.js
+
+# macOS
+.DS_Store

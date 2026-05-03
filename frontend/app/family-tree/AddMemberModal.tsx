@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { Member, MemberFormInput, generateMemberId, validateMember, ValidationContext, createEmptyMemberForm } from './memberSchema';
 // FamilyTreeData import removed – not needed in this modal.
 import DiffPreview from './DiffPreview';
+import { supabase } from '../lib/supabaseClient';
 
 interface AddMemberModalProps {
   /**
@@ -21,7 +22,7 @@ interface AddMemberModalProps {
 /**
  * A premium‑styled modal that collects information for a new family member.
  * It validates input with Zod, shows a diff preview, and persists the change
- * via the `/api/family-tree` endpoint.
+ * via the `/api/admin/members` endpoint.
  */
 export default function AddMemberModal({ rawMembers, onSaveSuccess, onClose }: AddMemberModalProps) {
   const [form, setForm] = useState<MemberFormInput>(createEmptyMemberForm()); // The empty form creator is imported from memberSchema; no local definition needed.
@@ -68,10 +69,28 @@ export default function AddMemberModal({ rawMembers, onSaveSuccess, onClose }: A
     if (!newMember) return;
     setSaving(true);
     try {
-      const response = await fetch('/api/family-tree', {
+      // Retrieve the current session token — user must be logged in as admin
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      if (!token) {
+        setErrors(['You must be logged in as an admin to add members.']);
+        return;
+      }
+
+      const response = await fetch('/api/admin/members', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ newMember }),
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          full_name: newMember.name,
+          gender: newMember.gender,
+          birth_year: newMember.birthYear,
+          death_year: newMember.deathYear,
+          father_id: null, // Logic to determine parentage from spouseIds/childrenIds would go here
+          mother_id: null
+        }),
       });
       if (!response.ok) {
         const txt = await response.text();

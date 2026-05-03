@@ -19,11 +19,25 @@ const fastify = Fastify({
   }
 });
 
-// Register CORS
+// Build the CORS allowlist from env (comma-separated list of allowed origins)
+// Example: ALLOWED_ORIGINS=https://webhuiyans.com,https://www.webhuiyans.com
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:3000')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+// Register CORS — strict allowlist, NOT open wildcard
 fastify.register(cors, {
-  origin: true, // Allow all for development/public read
+  origin: (origin, cb) => {
+    // Allow requests with no origin (e.g. server-to-server, curl, Postman)
+    if (!origin) return cb(null, true);
+    if (allowedOrigins.includes(origin)) return cb(null, true);
+    fastify.log.warn(`[CORS] Blocked origin: ${origin}`);
+    cb(new Error(`Origin '${origin}' not allowed by CORS policy`), false);
+  },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials: true,
 });
 
 // Register Multipart for file uploads
