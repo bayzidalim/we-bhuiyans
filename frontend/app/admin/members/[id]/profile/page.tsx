@@ -61,32 +61,31 @@ export default function MemberProfileEditor() {
             setSaving(true);
             setError(null);
             
-            const { data: { session } } = await supabase.auth.getSession();
-            if (!session) throw new Error('Not authenticated');
+            const signRes = await apiFetch('/admin/uploads/sign', { method: 'POST' });
+            const { signature, timestamp, api_key, cloud_name, folder } = signRes;
 
             const formData = new FormData();
             formData.append('file', file);
-            
-            const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
-            
-            const response = await fetch(`${API_BASE}/admin/uploads/image`, {
+            formData.append('api_key', api_key);
+            formData.append('timestamp', String(timestamp));
+            formData.append('signature', signature);
+            formData.append('folder', folder);
+
+            const response = await fetch(`https://api.cloudinary.com/v1_1/${cloud_name}/image/upload`, {
                 method: 'POST',
-                headers: { 
-                    'Authorization': `Bearer ${session.access_token}` 
-                },
                 body: formData,
             });
 
             if (!response.ok) {
                 const errData = await response.json();
-                throw new Error(errData.error || 'Upload failed');
+                throw new Error(errData.error?.message || 'Upload failed');
             }
             
             const result = await response.json();
             
             setProfile(prev => ({
                 ...prev,
-                [type === 'avatar' ? 'avatar_url' : 'cover_url']: result.data.secure_url
+                [type === 'avatar' ? 'avatar_url' : 'cover_url']: result.secure_url
             }));
             
             setSuccess(true);

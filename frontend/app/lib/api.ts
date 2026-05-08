@@ -1,25 +1,19 @@
 import { supabase } from './supabaseClient';
 
-const getBaseUrl = () => {
-    // 1. Get the raw URL from env or default to localhost
-    const url = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-    // 2. Ensure it DOES NOT end with /api (we append that later)
-    return url.replace(/\/api\/?$/, '');
-};
+/**
+ * All API routes are now Next.js API Routes co-located on the same domain.
+ * We use relative paths (/api/...) which work on both localhost and Vercel.
+ */
+const API_BASE = '/api';
 
-const BASE_URL = getBaseUrl();
-const API_BASE = `${BASE_URL}/api`;
-
-console.log('[API CONFIG] BASE:', BASE_URL, 'API:', API_BASE);
-
+// ─── Core fetch helpers ───────────────────────────────────────────────────────
 
 /**
- * Helper to fetch data from the Admin API.
- * Automatically attaches 'Authorization: Bearer <token>' from current Supabase session.
+ * Helper to fetch data from authenticated API endpoints.
+ * Automatically attaches 'Authorization: Bearer <token>' from the current Supabase session.
  */
 export async function apiFetch(endpoint: string, options: RequestInit = {}) {
     const { data: { session } } = await supabase.auth.getSession();
-    // If a session exists, include the token; otherwise proceed without auth (useful for internal admin routes).
     const token = session?.access_token;
 
     const headers: HeadersInit = {
@@ -37,7 +31,6 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
         if (response.status === 401) {
             console.warn('Authentication invalid. Signing out...');
             await supabase.auth.signOut();
-            // Optional: Redirect to login if client-side
             if (typeof window !== 'undefined') {
                 window.location.href = '/auth';
             }
@@ -55,7 +48,37 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
  * Helper specifically for Admin API endpoints.
  * Prefixes with /admin and handles auth automatically.
  */
-// Stories API helpers
+export async function fetchAdminAPI(endpoint: string, options: RequestInit = {}) {
+    const adminEndpoint = endpoint.startsWith('/admin') ? endpoint : `/admin${endpoint}`;
+    return apiFetch(adminEndpoint, options);
+}
+
+/**
+ * Helper for public API endpoints that don't require authentication.
+ */
+export async function fetchPublicAPI(endpoint: string, options: RequestInit = {}) {
+    const response = await fetch(`${API_BASE}${endpoint}`, {
+        ...options,
+        headers: {
+            'Content-Type': 'application/json',
+            ...(options.headers as Record<string, string> || {}),
+        },
+    });
+
+    if (!response.ok) {
+        let errorMessage = `API Error: ${response.status}`;
+        try {
+            const errorData = await response.json();
+            if (errorData.error) errorMessage = errorData.error;
+        } catch (_) { }
+        throw new Error(errorMessage);
+    }
+
+    return response.json();
+}
+
+// ─── Stories API helpers ──────────────────────────────────────────────────────
+
 export async function fetchStories() {
     return fetchPublicAPI('/stories');
 }
@@ -91,41 +114,10 @@ export async function uploadStoryImage(storyId: string, imageData: any) {
     });
 }
 
-// Ensure endpoint starts with /admin
-export async function fetchAdminAPI(endpoint: string, options: RequestInit = {}) {
-    // Ensure endpoint starts with /admin
-    const adminEndpoint = endpoint.startsWith('/admin') ? endpoint : `/admin${endpoint}`;
-    return apiFetch(adminEndpoint, options);
-}
+// ─── Search API ───────────────────────────────────────────────────────────────
 
 /**
- * Helper for Public API endpoints.
- * No auth required.
- */
-export async function fetchPublicAPI(endpoint: string, options: RequestInit = {}) {
-    const response = await fetch(`${API_BASE}${endpoint}`, {
-        ...options,
-        headers: {
-            'Content-Type': 'application/json',
-            ...(options.headers as Record<string, string> || {}),
-        },
-    });
-
-    if (!response.ok) {
-        let errorMessage = `API Error: ${response.status}`;
-        try {
-            const errorData = await response.json();
-            if (errorData.error) errorMessage = errorData.error;
-        } catch (_) { }
-        throw new Error(errorMessage);
-    }
-
-    return response.json();
-}
-
-/**
- * Unified Search API
- * Public endpoint - no auth required
+ * Unified Search API — public endpoint, no auth required.
  */
 export async function fetchSearch(query: string) {
     if (!query.trim()) {
@@ -134,9 +126,7 @@ export async function fetchSearch(query: string) {
     return fetchPublicAPI(`/search?q=${encodeURIComponent(query)}`);
 }
 
-// =========================================================
-// Notification API Helpers (Admin Only)
-// =========================================================
+// ─── Notification API helpers (Admin only) ────────────────────────────────────
 
 export interface Notification {
     id: string;
@@ -158,9 +148,6 @@ export interface NotificationsResponse {
     };
 }
 
-/**
- * Fetch notifications for admin
- */
 export async function fetchNotifications(options: {
     limit?: number;
     offset?: number;
@@ -175,20 +162,16 @@ export async function fetchNotifications(options: {
     return fetchAdminAPI(`/notifications${queryString ? `?${queryString}` : ''}`);
 }
 
-/**
- * Mark a single notification as read
- */
 export async function markNotificationRead(id: string): Promise<{ success: boolean }> {
     return fetchAdminAPI(`/notifications/${id}/read`, { method: 'POST' });
 }
 
-/**
- * Mark all notifications as read
- */
 export async function markAllNotificationsRead(): Promise<{ success: boolean; updated: number }> {
     return fetchAdminAPI('/notifications/read-all', { method: 'POST' });
 }
-// Profile API helpers
+
+// ─── Profile API helpers ──────────────────────────────────────────────────────
+
 export async function fetchProfile(memberId: string) {
     return apiFetch(`/profile/${memberId}`);
 }
@@ -200,13 +183,13 @@ export async function updateProfile(memberId: string, data: any) {
     });
 }
 
-// Post API helpers
+// ─── Post API helpers ─────────────────────────────────────────────────────────
+
 export async function fetchMemberPosts(memberId: string, params: any = {}) {
     const query = new URLSearchParams(params).toString();
     const suffix = query ? `?${query}` : '';
     return apiFetch(`/profile/${memberId}/posts${suffix}`);
 }
-
 
 export async function createMemberPost(memberId: string, data: any) {
     return fetchAdminAPI(`/profile/${memberId}/posts`, {
@@ -228,14 +211,16 @@ export async function reactToPost(postId: string, type: 'like' | 'respect') {
     });
 }
 
-// Feed API
+// ─── Feed API ─────────────────────────────────────────────────────────────────
+
 export async function fetchActivityFeed(params: any = {}) {
     const query = new URLSearchParams(params).toString();
     const suffix = query ? `?${query}` : '';
     return apiFetch(`/feed${suffix}`);
 }
 
-// Comment API
+// ─── Comment API ──────────────────────────────────────────────────────────────
+
 export async function fetchPostComments(postId: string) {
     return apiFetch(`/posts/${postId}/comments`);
 }
@@ -253,7 +238,8 @@ export async function deleteComment(commentId: string) {
     });
 }
 
-// Platform Members API
+// ─── Platform Members API ─────────────────────────────────────────────────────
+
 export async function fetchPlatformMembers() {
     return fetchAdminAPI('/platform-members');
 }
@@ -277,4 +263,3 @@ export async function deletePlatformMember(id: string) {
         method: 'DELETE',
     });
 }
-

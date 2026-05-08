@@ -1,0 +1,43 @@
+/**
+ * POST /api/stories/[id]/images
+ * Attach an image record to a story (admin required).
+ * Replaces: backend/src/routes/stories.js → POST /:id/images
+ */
+
+import { NextResponse } from 'next/server';
+import { requireAdmin, badRequest, notFound, serverError } from '@/app/lib/authHelpers';
+import { supabaseAdmin } from '@/app/lib/supabaseServer';
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const adminResult = await requireAdmin(request);
+  if (adminResult instanceof NextResponse) return adminResult;
+
+  const { id } = await params;
+  const body = await request.json();
+  const { public_id, secure_url, width, height, caption } = body;
+
+  if (!public_id || !secure_url || !width || !height) {
+    return badRequest('Missing required image fields: public_id, secure_url, width, height');
+  }
+
+  // Verify story exists
+  const { data: story } = await supabaseAdmin
+    .from('stories')
+    .select('id')
+    .eq('id', id)
+    .single();
+
+  if (!story) return notFound('Story not found');
+
+  const { data, error } = await supabaseAdmin
+    .from('story_images')
+    .insert({ story_id: id, public_id, secure_url, width, height, caption: caption ?? null })
+    .select()
+    .single();
+
+  if (error) return serverError('Database error', error.message);
+  return NextResponse.json(data, { status: 201 });
+}

@@ -143,40 +143,37 @@ export default function UploadPage() {
     setError(null);
 
     try {
-      // Get auth token
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        throw new Error('Not authenticated');
-      }
+      // Get signature
+      const signRes = await fetchAdminAPI('/uploads/sign', { method: 'POST' });
+      const { signature, timestamp, api_key, cloud_name, folder } = signRes;
 
-      // Create FormData
-      const formData = new FormData();
-      formData.append('file', selectedFile);
+      const cloudinaryFormData = new FormData();
+      cloudinaryFormData.append('file', selectedFile);
+      cloudinaryFormData.append('api_key', api_key);
+      cloudinaryFormData.append('timestamp', String(timestamp));
+      cloudinaryFormData.append('signature', signature);
+      cloudinaryFormData.append('folder', folder);
 
       // Simulate progress (since XHR progress events work better than fetch)
       const progressInterval = setInterval(() => {
         setProgress(prev => Math.min(prev + 10, 90));
       }, 200);
 
-      // Upload to Cloudinary via backend
-      const response = await fetch('http://localhost:4000/api/admin/uploads/image', {
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloud_name}/image/upload`, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${session.access_token}`,
-        },
-        body: formData,
+        body: cloudinaryFormData,
       });
 
       clearInterval(progressInterval);
 
       if (!response.ok) {
         const err = await response.json();
-        throw new Error(err.error || err.details || 'Upload failed');
+        throw new Error(err.error?.message || 'Upload to Cloudinary failed');
       }
 
       const result = await response.json();
       setProgress(100);
-      setUploadResult(result.data);
+      setUploadResult(result);
 
       // Save metadata to database
       setStatus('saving');
@@ -185,11 +182,11 @@ export default function UploadPage() {
         method: 'POST',
         body: JSON.stringify({
           album_id: selectedAlbumId || null,
-          public_id: result.data.public_id,
-          secure_url: result.data.secure_url,
-          width: result.data.width,
-          height: result.data.height,
-          format: result.data.format,
+          public_id: result.public_id,
+          secure_url: result.secure_url,
+          width: result.width,
+          height: result.height,
+          format: result.format,
           caption: caption.trim() || null,
         }),
       });

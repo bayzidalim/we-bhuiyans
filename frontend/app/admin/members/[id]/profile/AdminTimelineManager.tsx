@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { fetchMemberPosts, createMemberPost, deleteMemberPost } from '@/app/lib/api';
+import { fetchMemberPosts, createMemberPost, deleteMemberPost, fetchAdminAPI } from '@/app/lib/api';
 import { supabase } from '@/app/lib/supabaseClient';
 import Image from 'next/image';
 
@@ -31,19 +31,28 @@ export default function AdminTimelineManager({ memberId }: { memberId: string })
     const handleUpload = async (file: File) => {
         try {
             setSaving(true);
-            const { data: { session } } = await supabase.auth.getSession();
+            const signRes = await fetchAdminAPI('/uploads/sign', { method: 'POST' });
+            const { signature, timestamp, api_key, cloud_name, folder } = signRes;
+            
             const formData = new FormData();
             formData.append('file', file);
-            
-            const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
-            const response = await fetch(`${API_BASE}/admin/uploads/image`, {
+            formData.append('api_key', api_key);
+            formData.append('timestamp', String(timestamp));
+            formData.append('signature', signature);
+            formData.append('folder', folder);
+
+            const response = await fetch(`https://api.cloudinary.com/v1_1/${cloud_name}/image/upload`, {
                 method: 'POST',
-                headers: { 'Authorization': `Bearer ${session?.access_token}` },
                 body: formData,
             });
 
+            if (!response.ok) {
+                const err = await response.json();
+                throw new Error(err.error?.message || 'Upload failed');
+            }
+
             const result = await response.json();
-            setMediaUrls(prev => [...prev, result.data.secure_url]);
+            setMediaUrls(prev => [...prev, result.secure_url]);
         } catch (err) {
             console.error('Upload failed:', err);
         } finally {
