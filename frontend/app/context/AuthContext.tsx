@@ -127,10 +127,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       console.log('[Auth] Valid session, fetching profile...');
       
       try {
-        const rawUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
-        const baseUrl = rawUrl.replace(/\/api\/?$/, ''); // Remove /api if present
-        
-        const res = await fetch(`${baseUrl}/api/auth/me`, {
+        const res = await fetch('/api/auth/me', {
             headers: {
                 'Authorization': `Bearer ${session.access_token}`
             }

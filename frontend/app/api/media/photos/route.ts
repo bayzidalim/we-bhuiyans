@@ -1,18 +1,31 @@
 /**
  * GET /api/media/photos
  * Returns recent photos with pagination.
- * Requires authentication.
+ * Public read-only media endpoint.
  * Replaces: backend/src/routes/public_media.js → GET /photos
  */
 
 import { NextResponse } from 'next/server';
-import { requireAuth, serverError } from '@/app/lib/authHelpers';
+import { serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
-export async function GET(request: Request) {
-  const authResult = await requireAuth(request);
-  if (authResult instanceof NextResponse) return authResult;
+interface PhotoWithAlbum {
+  id: string;
+  public_id: string;
+  secure_url: string;
+  width: number;
+  height: number;
+  format: string;
+  caption: string | null;
+  tags: string[] | null;
+  created_at: string;
+  photo_albums?: Array<{
+    id: string;
+    title: string;
+  }> | null;
+}
 
+export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const limit = Math.min(Math.max(parseInt(searchParams.get('limit') ?? '50'), 1), 100);
   const offset = Math.max(parseInt(searchParams.get('offset') ?? '0'), 0);
@@ -32,12 +45,16 @@ export async function GET(request: Request) {
   }
 
   // Reshape to match original API: flatten album fields
-  const photos = (data ?? []).map((p: any) => ({
-    ...p,
-    album_id: p.photo_albums?.id ?? null,
-    album_title: p.photo_albums?.title ?? null,
-    photo_albums: undefined,
-  }));
+  const photos = ((data ?? []) as PhotoWithAlbum[]).map((p) => {
+    const album = p.photo_albums?.[0] ?? null;
+
+    return {
+      ...p,
+      album_id: album?.id ?? null,
+      album_title: album?.title ?? null,
+      photo_albums: undefined,
+    };
+  });
 
   return NextResponse.json(photos);
 }

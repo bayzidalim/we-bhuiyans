@@ -1,18 +1,28 @@
 /**
  * GET /api/media/albums
  * Returns all photo albums with cover photo and count.
- * Requires authentication (family members only).
+ * Public read-only media endpoint.
  * Replaces: backend/src/routes/public_media.js → GET /albums
  */
 
 import { NextResponse } from 'next/server';
-import { requireAuth, serverError } from '@/app/lib/authHelpers';
+import { serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
-export async function GET(request: Request) {
-  const authResult = await requireAuth(request);
-  if (authResult instanceof NextResponse) return authResult;
+interface AlbumWithCover {
+  id: string;
+  title: string;
+  description: string | null;
+  created_at: string;
+  cover_photo_id: string | null;
+  photos?: Array<{
+    secure_url: string | null;
+    width: number | null;
+    height: number | null;
+  }> | null;
+}
 
+export async function GET() {
   const { data, error } = await supabaseAdmin
     .from('photo_albums')
     .select(`
@@ -32,7 +42,8 @@ export async function GET(request: Request) {
 
   // Reshape to match the original API shape
   const albums = await Promise.all(
-    (data ?? []).map(async (album: any) => {
+    ((data ?? []) as AlbumWithCover[]).map(async (album) => {
+      const coverPhoto = album.photos?.[0] ?? null;
       const { count } = await supabaseAdmin
         .from('photos')
         .select('*', { count: 'exact', head: true })
@@ -43,9 +54,9 @@ export async function GET(request: Request) {
         title: album.title,
         description: album.description,
         created_at: album.created_at,
-        cover_url: album.photos?.secure_url ?? null,
-        cover_width: album.photos?.width ?? null,
-        cover_height: album.photos?.height ?? null,
+        cover_url: coverPhoto?.secure_url ?? null,
+        cover_width: coverPhoto?.width ?? null,
+        cover_height: coverPhoto?.height ?? null,
         photo_count: count ?? 0,
       };
     })

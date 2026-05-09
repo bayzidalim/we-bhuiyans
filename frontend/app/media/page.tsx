@@ -3,14 +3,21 @@ import Image from 'next/image';
 import cloudinaryLoader from './components/cloudinaryLoader';
 import PhotoGrid from './components/PhotoGrid';
 
+const getBaseUrl = () => {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return 'http://localhost:3000';
+};
+
 async function getAlbums() {
-  const res = await fetch('http://localhost:4000/api/media/albums', { cache: 'no-store' });
+  const res = await fetch(`${getBaseUrl()}/api/media/albums`, { cache: 'no-store' });
   if (!res.ok) throw new Error('Failed to fetch albums');
   return res.json();
 }
 
 async function getRecentPhotos() {
-  const res = await fetch('http://localhost:4000/api/media/photos?limit=12', { cache: 'no-store' });
+  const res = await fetch(`${getBaseUrl()}/api/media/photos?limit=12`, { cache: 'no-store' });
   if (!res.ok) throw new Error('Failed to fetch photos');
   return res.json();
 }

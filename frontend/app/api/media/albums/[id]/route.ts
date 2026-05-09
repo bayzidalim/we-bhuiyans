@@ -1,21 +1,18 @@
 /**
  * GET /api/media/albums/[id]
  * Returns a single album with all its photos.
- * Requires authentication.
+ * Public read-only media endpoint.
  * Replaces: backend/src/routes/public_media.js → GET /albums/:id
  */
 
 import { NextResponse } from 'next/server';
-import { requireAuth, notFound, serverError } from '@/app/lib/authHelpers';
+import { notFound, serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await requireAuth(request);
-  if (authResult instanceof NextResponse) return authResult;
-
   const { id } = await params;
 
   // Fetch album and photos in parallel

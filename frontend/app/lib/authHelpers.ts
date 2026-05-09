@@ -99,6 +99,9 @@ export async function getProfile(authUserId: string): Promise<PlatformMember | n
  * Replaces backend userService.ensureUserProfile().
  */
 export async function ensureProfile(user: AuthUser): Promise<PlatformMember> {
+  const existingProfile = await getProfile(user.id);
+  if (existingProfile) return existingProfile;
+
   const email = user.email;
   const meta = user.user_metadata as Record<string, string>;
   const fullName =
@@ -106,20 +109,14 @@ export async function ensureProfile(user: AuthUser): Promise<PlatformMember> {
 
   const { data, error } = await supabaseAdmin
     .from('platform_members')
-    .upsert(
-      {
-        auth_user_id: user.id,
-        full_name: fullName,
-        email: email,
-        role: 'member',
-        status: 'active',
-        is_admin: false,
-      },
-      {
-        onConflict: 'auth_user_id',
-        ignoreDuplicates: false,
-      }
-    )
+    .insert({
+      auth_user_id: user.id,
+      full_name: fullName,
+      email: email,
+      role: 'member',
+      status: 'active',
+      is_admin: false,
+    })
     .select()
     .single();
 
