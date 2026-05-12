@@ -3,6 +3,17 @@ import Image from 'next/image';
 import cloudinaryLoader from './components/cloudinaryLoader';
 import PhotoGrid from './components/PhotoGrid';
 
+export const dynamic = 'force-dynamic';
+
+interface Album {
+  id: string;
+  title: string;
+  description?: string | null;
+  cover_url?: string | null;
+  photo_count: number;
+  created_at: string;
+}
+
 const getBaseUrl = () => {
   if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
   if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
@@ -24,8 +35,14 @@ async function getRecentPhotos() {
 
 export default async function MediaGalleryPage() {
   const [albums, photos] = await Promise.all([
-    getAlbums().catch(() => []),
-    getRecentPhotos().catch(() => [])
+    getAlbums().catch((err) => {
+      console.error('[media/page] Failed to fetch albums:', err);
+      return [];
+    }),
+    getRecentPhotos().catch((err) => {
+      console.error('[media/page] Failed to fetch photos:', err);
+      return [];
+    })
   ]);
 
   return (
@@ -59,7 +76,7 @@ export default async function MediaGalleryPage() {
               Photo Albums
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-              {albums.map((album: any) => (
+              {(albums as Album[]).map((album) => (
                 <Link 
                   key={album.id} 
                   href={`/media/albums/${album.id}`}

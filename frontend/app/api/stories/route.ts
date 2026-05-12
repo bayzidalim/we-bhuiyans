@@ -1,27 +1,47 @@
 /**
- * GET  /api/stories      — list published stories (auth required)
+ * GET  /api/stories      — list published stories
  * POST /api/stories      — create story (admin required)
  * Replaces: backend/src/routes/stories.js
  */
 
 import { NextResponse } from 'next/server';
-import { requireAuth, requireAdmin, badRequest, serverError } from '@/app/lib/authHelpers';
+import { requireAdmin, badRequest, serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
-export async function GET(request: Request) {
-  const authResult = await requireAuth(request);
-  if (authResult instanceof NextResponse) return authResult;
+interface StoryRow {
+  id: string;
+  title: string;
+  content: string | null;
+  language: string | null;
+  published: boolean;
+  created_at: string;
+  updated_at: string | null;
+}
 
-  const { data, error } = await supabaseAdmin
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const includeUnpublished = searchParams.get('include_unpublished') === 'true';
+
+  if (includeUnpublished) {
+    const adminResult = await requireAdmin(request);
+    if (adminResult instanceof NextResponse) return adminResult;
+  }
+
+  let query = supabaseAdmin
     .from('stories')
-    .select('id, title, content, language, created_at, updated_at')
-    .eq('published', true)
+    .select('id, title, content, language, published, created_at, updated_at')
     .order('created_at', { ascending: false });
+
+  if (!includeUnpublished) {
+    query = query.eq('published', true);
+  }
+
+  const { data, error } = await query;
 
   if (error) return serverError('Database error', error.message);
 
   // Return excerpt (first 200 chars of content)
-  const stories = (data ?? []).map((s: any) => ({
+  const stories = ((data ?? []) as StoryRow[]).map((s) => ({
     ...s,
     content: undefined,
     excerpt: s.content ? s.content.slice(0, 200) : null,

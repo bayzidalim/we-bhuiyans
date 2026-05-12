@@ -1,12 +1,12 @@
-# Graph Report - webhuiyans  (2026-05-09)
+# Graph Report - webhuiyans  (2026-05-12)
 
 ## Corpus Check
-- 101 files · ~50,457 words
+- 105 files · ~58,350 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 241 nodes · 289 edges · 15 communities detected
-- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 56 edges (avg confidence: 0.8)
+- 271 nodes · 349 edges · 15 communities detected
+- Extraction: 82% EXTRACTED · 18% INFERRED · 0% AMBIGUOUS · INFERRED: 62 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -17,38 +17,38 @@
 - [[_COMMUNITY_Community 4|Community 4]]
 - [[_COMMUNITY_Community 5|Community 5]]
 - [[_COMMUNITY_Community 6|Community 6]]
+- [[_COMMUNITY_Community 7|Community 7]]
 - [[_COMMUNITY_Community 8|Community 8]]
-- [[_COMMUNITY_Community 9|Community 9]]
-- [[_COMMUNITY_Community 11|Community 11]]
-- [[_COMMUNITY_Community 14|Community 14]]
+- [[_COMMUNITY_Community 12|Community 12]]
 - [[_COMMUNITY_Community 15|Community 15]]
 - [[_COMMUNITY_Community 16|Community 16]]
+- [[_COMMUNITY_Community 17|Community 17]]
 - [[_COMMUNITY_Community 35|Community 35]]
 - [[_COMMUNITY_Community 36|Community 36]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `GET()` - 37 edges
-2. `fetchAdminAPI()` - 23 edges
+2. `apiFetch()` - 20 edges
 3. `POST()` - 20 edges
-4. `apiFetch()` - 14 edges
+4. `fetchAdminAPI()` - 19 edges
 5. `DELETE()` - 11 edges
 6. `loadData()` - 10 edges
-7. `PUT()` - 9 edges
-8. `requireAdmin()` - 7 edges
-9. `notFound()` - 6 edges
-10. `requireProfile()` - 5 edges
+7. `runTests()` - 10 edges
+8. `PUT()` - 9 edges
+9. `handleSubmit()` - 8 edges
+10. `assert()` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `getAncestors()` --calls--> `GET()`  [INFERRED]
   frontend/app/family-tree/useTreeRenderer.ts → frontend/app/api/media/albums/[id]/route.ts
 - `getDescendants()` --calls--> `GET()`  [INFERRED]
   frontend/app/family-tree/useTreeRenderer.ts → frontend/app/api/media/albums/[id]/route.ts
-- `handleUpload()` --calls--> `fetchAdminAPI()`  [INFERRED]
-  frontend/app/admin/members/[id]/profile/AdminTimelineManager.tsx → frontend/app/lib/api.ts
 - `parseFamilyData()` --calls--> `loadData()`  [INFERRED]
   frontend/app/family-tree/parser.ts → frontend/app/admin/media/page.tsx
 - `detectCircularAncestry()` --calls--> `GET()`  [INFERRED]
   frontend/app/family-tree/memberSchema.ts → frontend/app/api/media/albums/[id]/route.ts
+- `loadData()` --calls--> `apiFetch()`  [INFERRED]
+  frontend/app/admin/media/page.tsx → frontend/app/lib/api.ts
 
 ## Hyperedges (group relationships)
 - **Family Tree Rendering Pipeline** — treecanvas, usetreerenderer, computelayout, treecontrolpanel, nodedetailmodal [INFERRED 0.85]
@@ -64,54 +64,54 @@
 ## Communities
 
 ### Community 0 - "Community 0"
-Cohesion: 0.08
-Nodes (14): badRequest(), ensureProfile(), extractToken(), getAuthUser(), getProfile(), notFound(), requireAdmin(), requireAuth() (+6 more)
+Cohesion: 0.06
+Nodes (16): badRequest(), ensureProfile(), extractToken(), getAuthUser(), getProfile(), notFound(), requireAdmin(), requireAuth() (+8 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.09
-Nodes (30): createMemberPost(), createPlatformMember(), createStory(), deleteComment(), deleteMemberPost(), deletePlatformMember(), deleteStory(), fetchAdminAPI() (+22 more)
+Cohesion: 0.08
+Nodes (29): handleSubmit(), addPostComment(), apiFetch(), createPlatformMember(), createStory(), deletePlatformMember(), deleteStory(), fetchActivityFeed() (+21 more)
 
 ### Community 2 - "Community 2"
-Cohesion: 0.11
-Nodes (12): handleSubmit(), addPostComment(), apiFetch(), fetchActivityFeed(), fetchPostComments(), fetchProfile(), fetchData(), handleSubmit() (+4 more)
+Cohesion: 0.09
+Nodes (21): handleDelete(), handleSubmit(), handleUpload(), loadPosts(), createMemberPost(), deleteComment(), deleteMemberPost(), fetchAdminAPI() (+13 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.12
-Nodes (2): parseCloudinaryUrl(), POST()
+Cohesion: 0.32
+Nodes (12): cloudinaryLoader(), assert(), runTests(), sleep(), testAdminAuthRequired(), testAdminMemberManagement(), testCloudinaryLoader(), testFamilyTreeRoutes() (+4 more)
 
 ### Community 4 - "Community 4"
 Cohesion: 0.18
 Nodes (4): getResponsiveDesign(), getAncestors(), getDescendants(), useTreeRenderer()
 
 ### Community 5 - "Community 5"
-Cohesion: 0.24
-Nodes (8): handleDelete(), handleSubmit(), handleUpload(), loadPosts(), fetchMemberPosts(), reactToPost(), handleReact(), loadPosts()
+Cohesion: 0.25
+Nodes (4): markAllNotificationsRead(), markNotificationRead(), handleMarkAllRead(), handleNotificationClick()
 
 ### Community 6 - "Community 6"
-Cohesion: 0.33
-Nodes (2): detectCircularAncestry(), validateMember()
+Cohesion: 0.39
+Nodes (5): getAlbum(), getAlbums(), getBaseUrl(), getRecentPhotos(), getStory()
+
+### Community 7 - "Community 7"
+Cohesion: 0.46
+Nodes (7): runTests(), testAlbumsTableNotEmpty(), testPhotosHaveRecentData(), testPhotosTableNotEmpty(), testRLSPoliciesAllowSelect(), testRPCFunctionExists(), testStoriesTableNotEmpty()
 
 ### Community 8 - "Community 8"
 Cohesion: 0.33
-Nodes (2): handleMarkAllRead(), handleNotificationClick()
+Nodes (2): detectCircularAncestry(), validateMember()
 
-### Community 9 - "Community 9"
-Cohesion: 0.53
-Nodes (4): getAlbum(), getAlbums(), getBaseUrl(), getRecentPhotos()
-
-### Community 11 - "Community 11"
+### Community 12 - "Community 12"
 Cohesion: 0.5
 Nodes (2): useAuth(), AuthGuard()
 
-### Community 14 - "Community 14"
+### Community 15 - "Community 15"
 Cohesion: 1.0
 Nodes (2): getRelationships(), NodeDetailModal()
 
-### Community 15 - "Community 15"
+### Community 16 - "Community 16"
 Cohesion: 0.67
 Nodes (3): Admin Dashboard Feature, Family Tree Feature (Public HTML5 Canvas), Frontend README
 
-### Community 16 - "Community 16"
+### Community 17 - "Community 17"
 Cohesion: 0.67
 Nodes (3): Cloudinary Media Integration, Backend README, Supabase Authentication Feature
 
@@ -126,15 +126,11 @@ Nodes (2): PostgreSQL search_vector Full-Text Search, Unified Search Architectur
 ## Knowledge Gaps
 - **8 isolated node(s):** `Project README (We Bhuiyans)`, `Unified Search Architecture Doc`, `We Bhuiyans Family Archive Platform`, `Family Tree Feature (Public HTML5 Canvas)`, `Admin Dashboard Feature` (+3 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **Thin community `Community 3`** (17 nodes): `route.ts`, `route.ts`, `route.ts`, `route.ts`, `route.ts`, `route.ts`, `route.ts`, `route.ts`, `route.ts`, `route.ts`, `route.ts`, `route.ts`, `route.ts`, `route.ts`, `route.ts`, `parseCloudinaryUrl()`, `POST()`
+- **Thin community `Community 8`** (7 nodes): `memberSchema.ts`, `applyRelationshipConsistency()`, `createEmptyMemberForm()`, `detectCircularAncestry()`, `ensureSpouseConsistency()`, `generateMemberId()`, `validateMember()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 6`** (7 nodes): `memberSchema.ts`, `applyRelationshipConsistency()`, `createEmptyMemberForm()`, `detectCircularAncestry()`, `ensureSpouseConsistency()`, `generateMemberId()`, `validateMember()`
+- **Thin community `Community 12`** (4 nodes): `AuthGuard.tsx`, `AuthContext.tsx`, `useAuth()`, `AuthGuard()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 8`** (6 nodes): `NotificationBell.tsx`, `formatTime()`, `getNotificationIcon()`, `handleClickOutside()`, `handleMarkAllRead()`, `handleNotificationClick()`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 11`** (4 nodes): `AuthGuard.tsx`, `AuthContext.tsx`, `useAuth()`, `AuthGuard()`
-  Too small to be a meaningful cluster - may be noise or needs more connections extracted.
-- **Thin community `Community 14`** (3 nodes): `NodeDetailModal.tsx`, `getRelationships()`, `NodeDetailModal()`
+- **Thin community `Community 15`** (3 nodes): `NodeDetailModal.tsx`, `getRelationships()`, `NodeDetailModal()`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
 - **Thin community `Community 35`** (2 nodes): `Project README (We Bhuiyans)`, `We Bhuiyans Family Archive Platform`
   Too small to be a meaningful cluster - may be noise or needs more connections extracted.
@@ -144,17 +140,17 @@ Nodes (2): PostgreSQL search_vector Full-Text Search, Unified Search Architectur
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `GET()` connect `Community 0` to `Community 3`, `Community 4`, `Community 6`?**
-  _High betweenness centrality (0.073) - this node is a cross-community bridge._
-- **Why does `fetchAdminAPI()` connect `Community 1` to `Community 2`, `Community 5`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
-- **Why does `apiFetch()` connect `Community 2` to `Community 1`, `Community 5`?**
-  _High betweenness centrality (0.031) - this node is a cross-community bridge._
+- **Why does `GET()` connect `Community 0` to `Community 8`, `Community 4`?**
+  _High betweenness centrality (0.058) - this node is a cross-community bridge._
+- **Why does `apiFetch()` connect `Community 1` to `Community 2`?**
+  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+- **Why does `fetchAdminAPI()` connect `Community 2` to `Community 1`, `Community 5`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Are the 11 inferred relationships involving `GET()` (e.g. with `detectCircularAncestry()` and `getAncestors()`) actually correct?**
   _`GET()` has 11 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 6 inferred relationships involving `fetchAdminAPI()` (e.g. with `loadStats()` and `loadData()`) actually correct?**
-  _`fetchAdminAPI()` has 6 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 8 inferred relationships involving `apiFetch()` (e.g. with `loadStories()` and `startEdit()`) actually correct?**
+  _`apiFetch()` has 8 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 4 inferred relationships involving `POST()` (e.g. with `badRequest()` and `notFound()`) actually correct?**
   _`POST()` has 4 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 6 inferred relationships involving `apiFetch()` (e.g. with `loadMembers()` and `handleSubmit()`) actually correct?**
-  _`apiFetch()` has 6 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 6 inferred relationships involving `fetchAdminAPI()` (e.g. with `loadStats()` and `loadData()`) actually correct?**
+  _`fetchAdminAPI()` has 6 INFERRED edges - model-reasoned connections that need verification._

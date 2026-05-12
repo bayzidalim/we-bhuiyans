@@ -88,27 +88,27 @@ export async function fetchStory(id: string) {
 }
 
 export async function createStory(data: any) {
-    return fetchAdminAPI('/stories', {
+    return apiFetch('/stories', {
         method: 'POST',
         body: JSON.stringify(data),
     });
 }
 
 export async function updateStory(id: string, data: any) {
-    return fetchAdminAPI(`/stories/${id}`, {
+    return apiFetch(`/stories/${id}`, {
         method: 'PUT',
         body: JSON.stringify(data),
     });
 }
 
 export async function deleteStory(id: string) {
-    return fetchAdminAPI(`/stories/${id}`, {
+    return apiFetch(`/stories/${id}`, {
         method: 'DELETE',
     });
 }
 
 export async function uploadStoryImage(storyId: string, imageData: any) {
-    return fetchAdminAPI(`/stories/${storyId}/images`, {
+    return apiFetch(`/stories/${storyId}/images`, {
         method: 'POST',
         body: JSON.stringify(imageData),
     });

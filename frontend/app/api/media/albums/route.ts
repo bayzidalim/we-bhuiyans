@@ -36,7 +36,12 @@ export async function GET() {
     .order('created_at', { ascending: false });
 
   if (error) {
-    console.error('[media/albums]', error.message);
+    console.error('[media/albums] Supabase error:', {
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      code: error.code,
+    });
     return serverError('Failed to load albums', error.message);
   }
 

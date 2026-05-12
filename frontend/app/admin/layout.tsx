@@ -19,6 +19,7 @@ export default function AdminLayout({
     { name: 'People (Tree)', href: '/admin/members' },
     { name: 'People (Social)', href: '/admin/platform-members' },
     { name: 'Media', href: '/admin/media' },
+    { name: 'Stories', href: '/admin/stories' },
     { name: 'Family Tree', href: '/admin/family-tree' },
     { name: 'Settings', href: '/admin/settings' },
   ];

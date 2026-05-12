@@ -1,29 +1,37 @@
 /**
- * GET    /api/stories/[id]   — single published story (auth required)
+ * GET    /api/stories/[id]   — single published story
  * PUT    /api/stories/[id]   — update story (admin required)
  * DELETE /api/stories/[id]   — delete story (admin required)
  * Replaces: backend/src/routes/stories.js
  */
 
 import { NextResponse } from 'next/server';
-import { requireAuth, requireAdmin, notFound, serverError } from '@/app/lib/authHelpers';
+import { requireAdmin, notFound } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authResult = await requireAuth(request);
-  if (authResult instanceof NextResponse) return authResult;
-
   const { id } = await params;
+  const { searchParams } = new URL(request.url);
+  const includeUnpublished = searchParams.get('include_unpublished') === 'true';
 
-  const { data: story, error } = await supabaseAdmin
+  if (includeUnpublished) {
+    const adminResult = await requireAdmin(request);
+    if (adminResult instanceof NextResponse) return adminResult;
+  }
+
+  let query = supabaseAdmin
     .from('stories')
     .select('*')
-    .eq('id', id)
-    .eq('published', true)
-    .single();
+    .eq('id', id);
+
+  if (!includeUnpublished) {
+    query = query.eq('published', true);
+  }
+
+  const { data: story, error } = await query.single();
 
   if (error || !story) return notFound('Story not found');
 

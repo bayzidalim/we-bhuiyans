@@ -40,7 +40,12 @@ export async function GET(request: Request) {
     .range(offset, offset + limit - 1);
 
   if (error) {
-    console.error('[media/photos]', error.message);
+    console.error('[media/photos] Supabase error:', {
+      message: error.message,
+      details: error.details,
+      hint: error.hint,
+      code: error.code,
+    });
     return serverError('Failed to load photos', error.message);
   }
 

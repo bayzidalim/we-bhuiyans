@@ -1,9 +1,32 @@
 import { notFound } from 'next/navigation';
-import { fetchStory } from '../../lib/api';
 import Image from 'next/image';
 
+interface StoryImage {
+  id: string;
+  secure_url: string;
+  width: number;
+  height: number;
+  caption?: string | null;
+}
+
+const getBaseUrl = () => {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return 'http://localhost:3000';
+};
+
+async function getStory(id: string) {
+  const res = await fetch(`${getBaseUrl()}/api/stories/${id}`, { cache: 'no-store' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('Failed to fetch story');
+  return res.json();
+}
+
+export const dynamic = 'force-dynamic';
+
 export default async function StoryDetail({ params }: { params: { id: string } }) {
-  const story = await fetchStory(params.id).catch(() => null);
+  const story = await getStory(params.id).catch(() => null);
   if (!story) {
     notFound();
     return null;
@@ -18,7 +41,7 @@ export default async function StoryDetail({ params }: { params: { id: string } }
       <div className="prose dark:prose-invert" dangerouslySetInnerHTML={{ __html: story.content }} />
       {story.images && story.images.length > 0 && (
         <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {story.images.map((img: any) => (
+          {(story.images as StoryImage[]).map((img) => (
             <div key={img.id} className="rounded overflow-hidden">
               <Image
                 src={img.secure_url}
