@@ -8,7 +8,12 @@ import { NextResponse } from 'next/server';
 import { requireAdmin, notFound, serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
-const ALLOWED_FIELDS = ['full_name', 'role', 'status', 'claimed_tree_person_id'] as const;
+const ALLOWED_FIELDS = ['full_name', 'role', 'status'] as const;
+
+function normalizeStatus(status: unknown) {
+  if (status === 'approved') return 'active';
+  return status;
+}
 
 export async function PATCH(
   request: Request,
@@ -23,7 +28,11 @@ export async function PATCH(
   // Only allow whitelisted fields
   const updates: Record<string, unknown> = {};
   for (const key of ALLOWED_FIELDS) {
-    if (key in body) updates[key] = body[key];
+    if (key in body) updates[key] = key === 'status' ? normalizeStatus(body[key]) : body[key];
+  }
+
+  if ('role' in updates) {
+    updates.is_admin = updates.role === 'admin';
   }
 
   if (Object.keys(updates).length === 0) {

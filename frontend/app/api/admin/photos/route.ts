@@ -19,7 +19,7 @@ export async function GET(request: Request) {
 
   let query = supabaseAdmin
     .from('photos')
-    .select('*, photo_albums ( title )', { count: 'exact' })
+    .select('*, photo_albums!photos_album_id_fkey ( title )', { count: 'exact' })
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1);
 

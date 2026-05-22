@@ -168,7 +168,7 @@ These rules preserve the integrity of the archive:
 
 1.  **Simplicity over Magic**: Don't auto-infer relationships. If data is missing, let it be missing.
 2.  **Admin is Authority**: The codebase does not decide what is "correct". The Admin does.
-3.  **Static Stability**: The public tree must work even if the backend is down (via `family-tree.json`).
+3.  **Static Stability**: The public tree must work even if the backend is down (via `frontend/public/data/familyTree.json`, served as `/data/familyTree.json`).
 4.  **No Vendor Lock-in**: Images have metadata in Postgres. Tree has JSON export. We can migrate if needed.
 
 ---

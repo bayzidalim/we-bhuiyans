@@ -16,7 +16,7 @@ export interface MemberProfile {
   /** @deprecated Use full_name. Kept for API backwards-compatibility. */
   display_name?: string;
   avatar_url?: string | null;
-  role: 'admin' | 'member' | 'guest';
+  role: 'admin' | 'member' | 'family' | 'historian' | 'outsider' | 'guest';
   is_admin: boolean;
   status: string;
 }
@@ -161,6 +161,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     };
 
     fetchProfile();
+
+    return () => {
+      mounted = false;
+    };
   // We explicitly depend on session.access_token to trigger retry on token refresh
   // We rely on 'profile' check inside to prevent loops
   // eslint-disable-next-line react-hooks/exhaustive-deps

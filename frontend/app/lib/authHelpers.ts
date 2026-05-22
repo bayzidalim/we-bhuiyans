@@ -30,7 +30,6 @@ export interface PlatformMember {
   role: string;
   status: string;
   is_admin: boolean;
-  claimed_tree_person_id: string | null;
   created_at: string;
   updated_at: string;
 }

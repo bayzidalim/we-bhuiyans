@@ -19,10 +19,16 @@ interface PhotoWithAlbum {
   caption: string | null;
   tags: string[] | null;
   created_at: string;
-  photo_albums?: Array<{
-    id: string;
-    title: string;
-  }> | null;
+  photo_albums?: PhotoAlbumEmbed | PhotoAlbumEmbed[] | null;
+}
+
+interface PhotoAlbumEmbed {
+  id: string;
+  title: string;
+}
+
+function getPhotoAlbum(album: PhotoWithAlbum['photo_albums']): PhotoAlbumEmbed | null {
+  return Array.isArray(album) ? album[0] ?? null : album ?? null;
 }
 
 export async function GET(request: Request) {
@@ -34,7 +40,7 @@ export async function GET(request: Request) {
     .from('photos')
     .select(`
       id, public_id, secure_url, width, height, format, caption, tags, created_at,
-      photo_albums ( id, title )
+      photo_albums!photos_album_id_fkey ( id, title )
     `)
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1);
@@ -51,7 +57,7 @@ export async function GET(request: Request) {
 
   // Reshape to match original API: flatten album fields
   const photos = ((data ?? []) as PhotoWithAlbum[]).map((p) => {
-    const album = p.photo_albums?.[0] ?? null;
+    const album = getPhotoAlbum(p.photo_albums);
 
     return {
       ...p,

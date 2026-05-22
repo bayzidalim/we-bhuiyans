@@ -1,32 +1,41 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { fetchMemberPosts, createMemberPost, deleteMemberPost, fetchAdminAPI } from '@/app/lib/api';
-import { supabase } from '@/app/lib/supabaseClient';
 import Image from 'next/image';
 
+type PostType = 'update' | 'memory' | 'announcement';
+
+interface TimelinePost {
+    id: string;
+    content: string | null;
+    media_urls: string[] | null;
+    post_type: PostType | string | null;
+    created_at: string;
+}
+
 export default function AdminTimelineManager({ memberId }: { memberId: string }) {
-    const [posts, setPosts] = useState<any[]>([]);
+    const [posts, setPosts] = useState<TimelinePost[]>([]);
     const [loading, setLoading] = useState(true);
     const [content, setContent] = useState('');
     const [mediaUrls, setMediaUrls] = useState<string[]>([]);
-    const [postType, setPostType] = useState<'update' | 'memory' | 'announcement'>('update');
+    const [postType, setPostType] = useState<PostType>('update');
     const [saving, setSaving] = useState(false);
 
-    useEffect(() => {
-        loadPosts();
-    }, [memberId]);
-
-    async function loadPosts() {
+    const loadPosts = useCallback(async () => {
         try {
-            const data = await fetchMemberPosts(memberId);
+            const data = await fetchMemberPosts(memberId) as TimelinePost[];
             setPosts(data);
         } catch (err) {
             console.error('Failed to load posts:', err);
         } finally {
             setLoading(false);
         }
-    }
+    }, [memberId]);
+
+    useEffect(() => {
+        loadPosts();
+    }, [loadPosts]);
 
     const handleUpload = async (file: File) => {
         try {
@@ -127,7 +136,7 @@ export default function AdminTimelineManager({ memberId }: { memberId: string })
                                 name="postType"
                                 value={type}
                                 checked={postType === type}
-                                onChange={(e) => setPostType(e.target.value as any)}
+                                onChange={(e) => setPostType(e.target.value as PostType)}
                                 className="sr-only peer"
                             />
                             <div className="px-4 py-2 rounded-full border border-gray-200 text-sm font-semibold capitalize text-gray-500 peer-checked:bg-indigo-50 peer-checked:text-indigo-600 peer-checked:border-indigo-200 transition-all">
@@ -219,7 +228,10 @@ export default function AdminTimelineManager({ memberId }: { memberId: string })
                     </div>
                 ) : (
                     <div className="space-y-4">
-                        {posts.map(post => (
+                        {posts.map(post => {
+                            const postMediaUrls = post.media_urls ?? [];
+
+                            return (
                             <div key={post.id} className="bg-white rounded-3xl p-6 border border-gray-100 shadow-sm hover:shadow-md transition-all flex items-start gap-4 group">
                                 <div className="flex-1">
                                     <div className="flex items-center gap-2 mb-2">
@@ -241,9 +253,9 @@ export default function AdminTimelineManager({ memberId }: { memberId: string })
                                         </span>
                                     </div>
                                     {post.content && <p className="text-gray-700 mb-4 font-medium leading-relaxed">{post.content}</p>}
-                                    {post.media_urls?.length > 0 && (
+                                    {postMediaUrls.length > 0 && (
                                         <div className="flex flex-wrap gap-2">
-                                            {post.media_urls.map((url: string, idx: number) => (
+                                            {postMediaUrls.map((url, idx) => (
                                                 <div key={idx} className="relative w-20 h-20 rounded-xl overflow-hidden border border-gray-50">
                                                     <Image src={url} alt="Media" fill className="object-cover" />
                                                 </div>
@@ -261,7 +273,8 @@ export default function AdminTimelineManager({ memberId }: { memberId: string })
                                     </svg>
                                 </button>
                             </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
             </div>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { fetchAdminAPI } from '../../lib/api';
 
 interface Album {
@@ -9,7 +10,8 @@ interface Album {
   title: string;
   description?: string;
   cover_url?: string;
-  photo_count: number;
+  cover_photo_id?: string | null;
+  photo_count?: number | { count: number }[];
   created_at: string;
 }
 
@@ -21,6 +23,8 @@ interface Photo {
   height: number;
   format: string;
   caption?: string;
+  tags?: string[] | null;
+  album_id?: string | null;
   album_title?: string;
   created_at: string;
 }
@@ -36,6 +40,11 @@ export default function MediaPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'photos' | 'albums'>('photos');
+  const [editingPhoto, setEditingPhoto] = useState<Photo | null>(null);
+  const [editingAlbum, setEditingAlbum] = useState<Album | null>(null);
+  const [photoForm, setPhotoForm] = useState({ caption: '', tags: '', album_id: '' });
+  const [albumForm, setAlbumForm] = useState({ title: '', description: '' });
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -51,10 +60,108 @@ export default function MediaPage() {
       ]);
       setAlbums(Array.isArray(albumsRes) ? albumsRes : []);
       setPhotos((photosRes as PhotosResponse).photos || []);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load media');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const photoCountFor = (album: Album) => {
+    if (typeof album.photo_count === 'number') return album.photo_count;
+    if (Array.isArray(album.photo_count)) return album.photo_count[0]?.count ?? 0;
+    return 0;
+  };
+
+  const startEditPhoto = (photo: Photo) => {
+    setEditingPhoto(photo);
+    setPhotoForm({
+      caption: photo.caption ?? '',
+      tags: (photo.tags ?? []).join(', '),
+      album_id: photo.album_id ?? '',
+    });
+  };
+
+  const savePhoto = async () => {
+    if (!editingPhoto) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await fetchAdminAPI(`/photos/${editingPhoto.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          caption: photoForm.caption.trim() || null,
+          album_id: photoForm.album_id || null,
+          tags: photoForm.tags
+            .split(',')
+            .map((tag) => tag.trim())
+            .filter(Boolean),
+        }),
+      });
+      setEditingPhoto(null);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save photo');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deletePhoto = async (photo: Photo) => {
+    if (!confirm('Delete this photo record? This does not remove the Cloudinary asset.')) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await fetchAdminAPI(`/photos/${photo.id}`, { method: 'DELETE' });
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete photo');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const startEditAlbum = (album: Album) => {
+    setEditingAlbum(album);
+    setAlbumForm({
+      title: album.title,
+      description: album.description ?? '',
+    });
+  };
+
+  const saveAlbum = async () => {
+    if (!editingAlbum) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await fetchAdminAPI(`/albums/${editingAlbum.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          title: albumForm.title.trim(),
+          description: albumForm.description.trim() || null,
+          cover_photo_id: editingAlbum.cover_photo_id ?? null,
+        }),
+      });
+      setEditingAlbum(null);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save album');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const deleteAlbum = async (album: Album) => {
+    if (!confirm('Delete this album? Photos in the album may prevent deletion until they are moved.')) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await fetchAdminAPI(`/albums/${album.id}`, { method: 'DELETE' });
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete album');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -147,13 +254,31 @@ export default function MediaPage() {
                   key={photo.id}
                   className="group relative aspect-square bg-gray-100 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow"
                 >
-                  <img
+                  <Image
                     src={photo.secure_url}
                     alt={photo.caption || 'Photo'}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 20vw"
+                    className="object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="absolute top-2 right-2 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => startEditPhoto(photo)}
+                        className="rounded bg-white/90 px-2 py-1 text-xs font-bold text-gray-900 hover:bg-white"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deletePhoto(photo)}
+                        disabled={saving}
+                        className="rounded bg-red-600/90 px-2 py-1 text-xs font-bold text-white hover:bg-red-600 disabled:opacity-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
                     <div className="absolute bottom-0 left-0 right-0 p-3">
                       {photo.caption && (
                         <p className="text-white text-sm font-medium truncate">{photo.caption}</p>
@@ -190,10 +315,12 @@ export default function MediaPage() {
                 >
                   <div className="aspect-video bg-gray-100 relative">
                     {album.cover_url ? (
-                      <img
+                      <Image
                         src={album.cover_url}
                         alt={album.title}
-                        className="w-full h-full object-cover"
+                        fill
+                        sizes="(max-width: 1024px) 50vw, 33vw"
+                        className="object-cover"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
@@ -203,7 +330,7 @@ export default function MediaPage() {
                       </div>
                     )}
                     <div className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
-                      {album.photo_count} photos
+                      {photoCountFor(album)} photos
                     </div>
                   </div>
                   <div className="p-4">
@@ -211,11 +338,129 @@ export default function MediaPage() {
                     {album.description && (
                       <p className="text-sm text-gray-500 mt-1 line-clamp-2">{album.description}</p>
                     )}
+                    <div className="mt-4 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => startEditAlbum(album)}
+                        className="rounded-md border border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteAlbum(album)}
+                        disabled={saving}
+                        className="rounded-md border border-red-200 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {editingPhoto && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-gray-900">Edit Photo</h2>
+            <div className="mt-5 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Caption</label>
+                <input
+                  value={photoForm.caption}
+                  onChange={(event) => setPhotoForm({ ...photoForm, caption: event.target.value })}
+                  className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Album</label>
+                <select
+                  value={photoForm.album_id}
+                  onChange={(event) => setPhotoForm({ ...photoForm, album_id: event.target.value })}
+                  className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                >
+                  <option value="">No album</option>
+                  {albums.map((album) => (
+                    <option key={album.id} value={album.id}>{album.title}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Tags</label>
+                <input
+                  value={photoForm.tags}
+                  onChange={(event) => setPhotoForm({ ...photoForm, tags: event.target.value })}
+                  placeholder="family, wedding, archive"
+                  className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setEditingPhoto(null)}
+                className="rounded-md border border-gray-200 px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={savePhoto}
+                disabled={saving}
+                className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {saving ? 'Saving...' : 'Save Photo'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editingAlbum && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-gray-900">Edit Album</h2>
+            <div className="mt-5 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Title</label>
+                <input
+                  value={albumForm.title}
+                  onChange={(event) => setAlbumForm({ ...albumForm, title: event.target.value })}
+                  className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700">Description</label>
+                <textarea
+                  value={albumForm.description}
+                  onChange={(event) => setAlbumForm({ ...albumForm, description: event.target.value })}
+                  rows={4}
+                  className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setEditingAlbum(null)}
+                className="rounded-md border border-gray-200 px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={saveAlbum}
+                disabled={saving || !albumForm.title.trim()}
+                className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+              >
+                {saving ? 'Saving...' : 'Save Album'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

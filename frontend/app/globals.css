@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 body {
-  @apply bg-gray-50 text-gray-900;
+  @apply bg-gray-50 text-gray-900 transition-colors duration-300 dark:bg-[#09090b] dark:text-[#f4f4f5];
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
@@ -76,6 +78,16 @@ body {
   animation: slide-up-fade 0.6s ease-out forwards;
   opacity: 0; /* Starte hidden */
 }
+
+@keyframes shrink-progress {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+
 
 /* Elegant border glow */
 .card-soft-border {

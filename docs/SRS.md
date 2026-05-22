@@ -44,7 +44,7 @@ The system does not include:
 | --- | --- |
 | Visitor | Any unauthenticated user viewing public archive content. |
 | Platform Member | A signed-in social user represented by a `platform_members` row. |
-| Tree Person | A genealogical person represented by a `family_members` row. A tree person may or may not be linked to a platform member. |
+| Tree Person | A genealogical person represented by the static family tree JSON or a `family_members` row in admin data. Tree people are not linked to platform members in the public tree. |
 | Admin | A platform member with `role = admin` or `is_admin = true`. |
 | Family Tree | The visual lineage graph rendered on the public `/family-tree` page. |
 | Story | A curated family narrative or article. |
@@ -145,31 +145,31 @@ FR-024: The family tree shall provide search/autocomplete for visible tree peopl
 FR-025: Selecting a search result shall pan/zoom to the selected person.  
 FR-026: Selecting a node shall show a detail modal or mobile bottom sheet.  
 FR-027: The node detail view shall show available spouse, parent, and child relationships.  
-FR-028: The user shall be able to toggle generation labels.  
-FR-029: The user shall be able to collapse or expand generations where supported.  
-FR-030: The user shall be able to focus on a selected person's direct ancestors and descendants where supported.  
-FR-031: The user shall be able to export the tree to PNG.  
-FR-032: The user shall be able to export the tree to PDF.
+FR-028: The public family tree shall load only the static JSON file at `frontend/public/data/familyTree.json` served as `/data/familyTree.json`.  
+FR-029: Public family tree nodes shall not link to or depend on platform/social member records or profile pages.  
+FR-030: The user shall be able to toggle generation labels.  
+FR-031: The user shall be able to collapse or expand generations where supported.  
+FR-032: The user shall be able to focus on a selected person's direct ancestors and descendants where supported.  
+FR-033: The user shall be able to export the tree to PNG.  
+FR-034: The user shall be able to export the tree to PDF.
 
 ### 3.5 Family Tree Admin Management
 
-FR-033: Admins shall view a list of tree people.  
-FR-034: Admins shall create a tree person with at least a full name.  
-FR-035: Admins shall edit a tree person's name, gender, birth year, death year, father, and mother where supported.  
-FR-036: Admins shall delete a tree person where business rules permit.  
-FR-037: Admins shall manage parent relationships.  
-FR-038: Admins shall manage marriage/spouse relationships.  
-FR-039: The system shall prevent obviously invalid relationship states where validation exists, including circular ancestry and self-references.  
-FR-040: The admin interface shall never auto-infer family relationships as authoritative facts.
+FR-035: Admins shall view a list of tree people.  
+FR-036: Admins shall create a tree person with at least a full name.  
+FR-037: Admins shall edit a tree person's name, gender, birth year, death year, father, and mother where supported.  
+FR-038: Admins shall delete a tree person where business rules permit.  
+FR-039: Admins shall manage parent relationships.  
+FR-040: Admins shall manage marriage/spouse relationships.  
+FR-041: The system shall prevent obviously invalid relationship states where validation exists, including circular ancestry and self-references.  
+FR-042: The admin interface shall never auto-infer family relationships as authoritative facts.
 
-### 3.6 Tree Publishing
+### 3.6 Static Tree Data
 
-FR-041: Admins shall be able to publish the family tree from the admin dashboard.  
-FR-042: Publishing shall fetch current `family_members` and `marriages` data from Supabase.  
-FR-043: Publishing shall produce a deterministic JSON payload containing nodes, relationship edges, version/export metadata, and counts.  
-FR-044: The publish action shall report success or failure to the admin.  
-FR-045: The public tree shall use the approved published data source defined by the implementation.  
-FR-046: The publishing workflow should preserve the principle that public tree reads remain fast and resilient.
+FR-043: The static tree JSON shall use the `members` array shape with `id`, `name`, `gender`, `spouseIds`, `childrenIds`, and `status` fields.  
+FR-044: Updates to the public tree shall be made by editing `frontend/public/data/familyTree.json` and redeploying the frontend.  
+FR-045: The public tree shall not fetch `/api/family-tree` or any admin API as a fallback source.  
+FR-046: The static-tree model shall preserve public read performance and availability when backend services are unavailable.
 
 ### 3.7 Media Gallery Public View
 
@@ -218,7 +218,7 @@ FR-078: Search shall not expose unpublished or private content beyond its visibi
 ### 3.11 Platform Member Profiles
 
 FR-079: The system shall support platform member profiles separate from tree person records.  
-FR-080: A platform member may be linked to a tree person through `claimed_tree_person_id`.  
+FR-080: Platform/social members shall not be linked to public family-tree nodes or used as the public tree data source.  
 FR-081: Profiles shall include full name, email, role, status, admin flag, optional avatar, optional cover image, optional bio, and visibility where supported.  
 FR-082: Profile visibility shall support at least public and family-only modes.  
 FR-083: Family-only profiles shall require authentication to view.  
@@ -459,7 +459,7 @@ BR-003: Relationship data shall be edited deliberately by admins.
 BR-004: Non-admin users shall not upload archive media directly.  
 BR-005: Deletion of media may be permanent and should be treated as destructive.  
 BR-006: Public users may browse public content but may not mutate archive data.  
-BR-007: A tree person and platform member are distinct concepts and must not be treated as the same ID space unless explicitly linked.
+BR-007: A tree person and platform member are distinct concepts and must not be treated as the same ID space.
 
 ## 8. Acceptance Criteria
 
@@ -508,7 +508,7 @@ AC-019: Search does not expose unpublished stories.
 
 ## 10. Open Issues and Future Enhancements
 
-OI-001: Finalize whether the public family tree uses a static JSON file, a dynamic API export, or a hybrid publish-and-cache strategy. Existing docs contain both static-tree and serverless-publish language.  
+OI-001: Define an archival review process for future edits to `frontend/public/data/familyTree.json`.  
 OI-002: Define lifecycle rules for platform member approval statuses.  
 OI-003: Define whether non-admin family members may ever submit stories or media for admin review.  
 OI-004: Define audit log requirements for admin edits and deletes.  

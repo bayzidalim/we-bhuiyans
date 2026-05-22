@@ -21,9 +21,10 @@ This frontend serves two distinct purposes:
 
 ### 1. Public Family Tree (Read-Only)
 - **Route**: `/family-tree`
-- **Data Source**: `/public/family-tree.json` (static)
+- **Data Source**: `frontend/public/data/familyTree.json` served as `/data/familyTree.json` (static)
 - **Rendering**: Pure HTML5 Canvas
 - **No backend dependency**
+- **No platform-member dependency**: tree nodes do not link to social/profile member records
 
 ### 2. Admin Dashboard (Authenticated)
 - **Route**: `/admin/*`
@@ -173,69 +174,25 @@ Floating action button (bottom-right) provides export options:
 
 ---
 
-## Publishing Workflow
-
-The admin can publish tree updates from the dashboard.
-
-### How to Publish
-
-1. Navigate to `/admin` (Admin Dashboard)
-2. Click "Publish Family Tree" button
-3. Confirm in the dialog
-4. Wait for success toast
-
-### What Happens on Publish
-
-1. Backend fetches all members and marriages from database
-2. Converts to JSON with deterministic ordering
-3. Validates against schema
-4. Increments `meta.version`
-5. Creates versioned snapshot (`family-tree-v{N}.json`)
-6. Overwrites main `family-tree.json`
-
-### Publish Response
-
-On success:
-```json
-{
-  "success": true,
-  "message": "Family tree published successfully",
-  "data": {
-    "version": 3,
-    "exportedAt": "2025-12-16T12:00:00Z",
-    "nodeCount": 45,
-    "edgeCount": 67
-  }
-}
-```
-
----
-
-## Versioned Tree Snapshots
-
-Every publish creates a backup for historical reference.
-
-### Files
-
-| File | Purpose |
-|------|---------|
-| `family-tree.json` | Current/latest version |
-| `family-tree-v1.json` | Version 1 snapshot |
-| `family-tree-v2.json` | Version 2 snapshot |
-| ... | ... |
-
-### Rollback
-
-To restore a previous version:
-1. Copy `family-tree-v{N}.json` to `family-tree.json`
-2. Update `meta.exportedAt` to current timestamp
-3. Push to Git or redeploy
-
----
-
 ## Why the Family Tree is Static
 
 The public family tree intentionally loads from a **static JSON file** rather than fetching from the backend API.
+
+The only public source is:
+
+```text
+frontend/public/data/familyTree.json
+```
+
+Next.js serves this file at:
+
+```text
+/data/familyTree.json
+```
+
+The tree JSON uses a `members` array. Each member can include `spouseIds` and `childrenIds`; `parser.ts` converts those fields into the canvas nodes and relationship edges at runtime.
+
+Tree nodes are intentionally separate from platform/social members. Selecting a node opens the tree detail modal only; it does not link to `/profile/[memberId]` or any platform-member record.
 
 ### Benefits:
 1. **Speed**: No network latency for visitors
@@ -245,7 +202,7 @@ The public family tree intentionally loads from a **static JSON file** rather th
 5. **Simplicity**: No auth complexity for public access
 
 ### Trade-off:
-- Tree updates require re-publishing and redeploying
+- Tree updates require editing the static JSON file and redeploying
 - This is acceptable since family tree changes are infrequent
 
 ---
@@ -331,30 +288,23 @@ Located in the top-right corner:
 
 ## How to Update the Family Tree
 
-### Option A: Via Admin Dashboard
-1. Add/edit members in Admin UI
-2. Click "Publish Family Tree" on Dashboard
-3. Changes go live immediately
-
-### Option B: Manual Edit
-1. Open `/public/family-tree.json`
-2. Add/modify nodes and edges
-3. Push to Git → Vercel auto-deploys
+1. Open `frontend/public/data/familyTree.json`
+2. Add or modify entries in the `members` array
+3. Use `spouseIds` for spouse links and `childrenIds` for parent-child links
+4. Push to Git so Vercel redeploys the static asset
 
 ### JSON Schema:
 ```json
 {
-  "meta": {
-    "familyName": "Bhuiyans",
-    "exportedAt": "2025-12-16T11:00:00Z",
-    "version": 1
-  },
-  "nodes": [
-    { "id": "uuid", "name": "Full Name", "gender": "male", "birthYear": 1950 }
-  ],
-  "edges": [
-    { "from": "parent-id", "to": "child-id", "type": "parent" },
-    { "from": "husband-id", "to": "wife-id", "type": "spouse" }
+  "members": [
+    {
+      "id": "p1",
+      "name": "Full Name",
+      "gender": "male",
+      "spouseIds": ["p2"],
+      "childrenIds": ["p3"],
+      "status": "living"
+    }
   ]
 }
 ```
@@ -466,7 +416,7 @@ FamilyTreePage
 ```
 
 ### Data Flow
-1. Page fetches `/family-tree.json` on mount
+1. Page fetches `/data/familyTree.json` on mount
 2. Data passed to TreeCanvas with viewMode
 3. useTreeRenderer computes layout once
 4. Visibility states computed on viewMode/selection changes

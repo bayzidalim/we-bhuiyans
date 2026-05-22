@@ -18,6 +18,8 @@ npx supabase db query --linked --file supabase-migrations/001-stories-search-sch
 npx supabase db query --linked --file supabase-migrations/phase12-rpc-functions.sql
 npx supabase db query --linked --file supabase-migrations/rls-policies.sql
 npx supabase db query --linked --file supabase-migrations/seed-data.sql
+npx supabase db query --linked --file supabase-migrations/social-rls-policies.sql
+npx supabase db query --linked --file supabase-migrations/admin-status-compatibility.sql
 ```
 
 Verify:
@@ -36,3 +38,5 @@ Open Supabase Dashboard -> SQL Editor and run the same files in the same order.
 - `phase12-rpc-functions.sql`: creates `get_descendants`, `get_activity_feed`, and `unified_search`.
 - `rls-policies.sql`: allows public read access for gallery and published stories.
 - `seed-data.sql`: inserts sample albums, photos, and published stories for verification.
+- `social-rls-policies.sql`: enables RLS for platform members, profiles, posts, comments, reactions, and story images with direct client access limited to public content, authenticated family content, or admins.
+- `admin-status-compatibility.sql`: keeps RLS helper functions compatible with both `active` and legacy `approved` platform-member statuses.

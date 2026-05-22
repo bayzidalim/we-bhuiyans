@@ -18,6 +18,19 @@ export async function POST(request: Request) {
   if (!husband_id || !wife_id) {
     return badRequest('Both husband_id and wife_id are required');
   }
+  if (husband_id === wife_id) {
+    return badRequest('A member cannot be married to themselves');
+  }
+
+  const { data: existing } = await supabaseAdmin
+    .from('marriages')
+    .select('id')
+    .or(`and(husband_id.eq.${husband_id},wife_id.eq.${wife_id}),and(husband_id.eq.${wife_id},wife_id.eq.${husband_id})`)
+    .maybeSingle();
+
+  if (existing) {
+    return badRequest('This marriage already exists');
+  }
 
   const { data, error } = await supabaseAdmin
     .from('marriages')

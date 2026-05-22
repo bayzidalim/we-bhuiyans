@@ -20,7 +20,7 @@ export async function GET(
 
   const { data, error } = await supabaseAdmin
     .from('photos')
-    .select('*, photo_albums ( title )')
+    .select('*, photo_albums!photos_album_id_fkey ( title )')
     .eq('id', id)
     .single();
 

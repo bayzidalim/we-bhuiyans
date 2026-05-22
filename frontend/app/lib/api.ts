@@ -1,10 +1,64 @@
 import { supabase } from './supabaseClient';
+import { z } from 'zod';
+import { Story, StoryImage, ActivityItem } from '../types/archive';
+
+type QueryParams = Record<string, string | number | boolean | null | undefined>;
+
+function toSearchParams(params: QueryParams) {
+    const searchParams = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+        if (value !== null && value !== undefined) searchParams.set(key, String(value));
+    });
+    return searchParams;
+}
 
 /**
  * All API routes are now Next.js API Routes co-located on the same domain.
  * We use relative paths (/api/...) which work on both localhost and Vercel.
  */
 const API_BASE = '/api';
+
+// ─── Input Validation Schemas ───────────────────────────────────────────────
+
+export const StoryCreateSchema = z.object({
+  title: z.string().min(1, 'Title is required'),
+  content: z.string().optional().nullable(),
+  language: z.string().optional().nullable(),
+  published: z.boolean().optional(),
+});
+
+export const StoryUpdateSchema = StoryCreateSchema.partial();
+
+export const StoryImageSchema = z.object({
+  public_id: z.string().min(1, 'Cloudinary public ID is required'),
+  secure_url: z.string().url('Invalid URL'),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  caption: z.string().optional().nullable(),
+});
+
+export const ProfileUpdateSchema = z.object({
+  bio: z.string().optional().nullable(),
+  avatar_url: z.string().optional().nullable(),
+  cover_url: z.string().optional().nullable(),
+  visibility: z.enum(['public', 'family']).optional(),
+});
+
+export const PostCreateSchema = z.object({
+  content: z.string().min(1, 'Content is required'),
+  media_urls: z.array(z.string().url()).optional(),
+  post_type: z.enum(['update', 'memory', 'announcement']).optional(),
+});
+
+export const PlatformMemberCreateSchema = z.object({
+  auth_user_id: z.string().optional().nullable(),
+  full_name: z.string().min(1, 'Full name is required'),
+  role: z.string().optional(),
+  email: z.string().email('Invalid email address'),
+  status: z.string().optional(),
+});
+
+export const PlatformMemberUpdateSchema = PlatformMemberCreateSchema.partial().omit({ auth_user_id: true });
 
 // ─── Core fetch helpers ───────────────────────────────────────────────────────
 
@@ -37,8 +91,15 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
         }
 
         const text = await response.text();
-        console.error('API ERROR:', endpoint, text);
-        throw new Error(text || `API Error: ${response.status}`);
+        let message = text || `API Error: ${response.status}`;
+        try {
+            const parsed = JSON.parse(text);
+            message = parsed.error || parsed.message || parsed.details || message;
+        } catch {
+            // Keep the raw response text.
+        }
+        console.error('API ERROR:', endpoint, message);
+        throw new Error(message);
     }
 
     return response.json();
@@ -70,7 +131,7 @@ export async function fetchPublicAPI(endpoint: string, options: RequestInit = {}
         try {
             const errorData = await response.json();
             if (errorData.error) errorMessage = errorData.error;
-        } catch (_) { }
+        } catch { }
         throw new Error(errorMessage);
     }
 
@@ -79,49 +140,78 @@ export async function fetchPublicAPI(endpoint: string, options: RequestInit = {}
 
 // ─── Stories API helpers ──────────────────────────────────────────────────────
 
-export async function fetchStories() {
-    return fetchPublicAPI('/stories');
+export async function fetchStories(params: QueryParams = {}): Promise<Story[]> {
+    const query = toSearchParams(params).toString();
+    return fetchPublicAPI(`/stories${query ? `?${query}` : ''}`);
 }
 
-export async function fetchStory(id: string) {
+export async function fetchStory(id: string): Promise<Story> {
     return fetchPublicAPI(`/stories/${id}`);
 }
 
-export async function createStory(data: any) {
+export async function createStory(data: z.infer<typeof StoryCreateSchema>): Promise<Story> {
+    const validated = StoryCreateSchema.parse(data);
     return apiFetch('/stories', {
         method: 'POST',
-        body: JSON.stringify(data),
+        body: JSON.stringify(validated),
     });
 }
 
-export async function updateStory(id: string, data: any) {
+export async function updateStory(id: string, data: z.infer<typeof StoryUpdateSchema>): Promise<Story> {
+    const validated = StoryUpdateSchema.parse(data);
     return apiFetch(`/stories/${id}`, {
         method: 'PUT',
-        body: JSON.stringify(data),
+        body: JSON.stringify(validated),
     });
 }
 
-export async function deleteStory(id: string) {
+export async function deleteStory(id: string): Promise<{ message: string; id: string }> {
     return apiFetch(`/stories/${id}`, {
         method: 'DELETE',
     });
 }
 
-export async function uploadStoryImage(storyId: string, imageData: any) {
+export async function uploadStoryImage(storyId: string, imageData: z.infer<typeof StoryImageSchema>): Promise<StoryImage> {
+    const validated = StoryImageSchema.parse(imageData);
     return apiFetch(`/stories/${storyId}/images`, {
         method: 'POST',
-        body: JSON.stringify(imageData),
+        body: JSON.stringify(validated),
     });
 }
 
 // ─── Search API ───────────────────────────────────────────────────────────────
 
+export interface SearchResults {
+    tree_people: Array<{
+        id: string;
+        full_name: string;
+        birth_year?: number | null;
+        death_year?: number | null;
+    }>;
+    social_members: Array<{
+        id: string;
+        full_name: string;
+        role: string;
+    }>;
+    stories: Array<{
+        id: string;
+        title: string;
+        excerpt: string;
+        language?: string | null;
+    }>;
+    photos: Array<{
+        id: string;
+        secure_url: string;
+        caption?: string | null;
+    }>;
+}
+
 /**
  * Unified Search API — public endpoint, no auth required.
  */
-export async function fetchSearch(query: string) {
+export async function fetchSearch(query: string): Promise<SearchResults> {
     if (!query.trim()) {
-        return { members: [], stories: [], photos: [] };
+        return { tree_people: [], social_members: [], stories: [], photos: [] };
     }
     return fetchPublicAPI(`/search?q=${encodeURIComponent(query)}`);
 }
@@ -133,7 +223,7 @@ export interface Notification {
     type: 'guest_signup' | 'story_submission' | 'media_upload';
     title: string;
     message: string;
-    metadata: Record<string, any> | null;
+    metadata: Record<string, unknown> | null;
     is_read: boolean;
     created_at: string;
 }
@@ -176,25 +266,27 @@ export async function fetchProfile(memberId: string) {
     return apiFetch(`/profile/${memberId}`);
 }
 
-export async function updateProfile(memberId: string, data: any) {
+export async function updateProfile(memberId: string, data: z.infer<typeof ProfileUpdateSchema>) {
+    const validated = ProfileUpdateSchema.parse(data);
     return fetchAdminAPI(`/profile/${memberId}`, {
         method: 'PUT',
-        body: JSON.stringify(data),
+        body: JSON.stringify(validated),
     });
 }
 
 // ─── Post API helpers ─────────────────────────────────────────────────────────
 
-export async function fetchMemberPosts(memberId: string, params: any = {}) {
-    const query = new URLSearchParams(params).toString();
+export async function fetchMemberPosts(memberId: string, params: QueryParams = {}) {
+    const query = toSearchParams(params).toString();
     const suffix = query ? `?${query}` : '';
     return apiFetch(`/profile/${memberId}/posts${suffix}`);
 }
 
-export async function createMemberPost(memberId: string, data: any) {
+export async function createMemberPost(memberId: string, data: z.infer<typeof PostCreateSchema>) {
+    const validated = PostCreateSchema.parse(data);
     return fetchAdminAPI(`/profile/${memberId}/posts`, {
         method: 'POST',
-        body: JSON.stringify(data),
+        body: JSON.stringify(validated),
     });
 }
 
@@ -213,8 +305,8 @@ export async function reactToPost(postId: string, type: 'like' | 'respect') {
 
 // ─── Feed API ─────────────────────────────────────────────────────────────────
 
-export async function fetchActivityFeed(params: any = {}) {
-    const query = new URLSearchParams(params).toString();
+export async function fetchActivityFeed(params: QueryParams = {}): Promise<ActivityItem[]> {
+    const query = toSearchParams(params).toString();
     const suffix = query ? `?${query}` : '';
     return apiFetch(`/feed${suffix}`);
 }
@@ -244,17 +336,19 @@ export async function fetchPlatformMembers() {
     return fetchAdminAPI('/platform-members');
 }
 
-export async function createPlatformMember(data: any) {
+export async function createPlatformMember(data: z.infer<typeof PlatformMemberCreateSchema>) {
+    const validated = PlatformMemberCreateSchema.parse(data);
     return fetchAdminAPI('/platform-members', {
         method: 'POST',
-        body: JSON.stringify(data),
+        body: JSON.stringify(validated),
     });
 }
 
-export async function updatePlatformMember(id: string, data: any) {
+export async function updatePlatformMember(id: string, data: z.infer<typeof PlatformMemberUpdateSchema>) {
+    const validated = PlatformMemberUpdateSchema.parse(data);
     return fetchAdminAPI(`/platform-members/${id}`, {
         method: 'PATCH',
-        body: JSON.stringify(data),
+        body: JSON.stringify(validated),
     });
 }
 

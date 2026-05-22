@@ -5,7 +5,7 @@
  */
 
 import { NextResponse } from 'next/server';
-import { requireAdmin, badRequest, notFound, serverError } from '@/app/lib/authHelpers';
+import { requireAdmin, badRequest, notFound } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
 export async function PATCH(
@@ -19,15 +19,19 @@ export async function PATCH(
   const body = await request.json();
   const { parent_id, role } = body;
 
-  if (!parent_id || !['father', 'mother'].includes(role)) {
-    return badRequest('Valid parent_id and role (father or mother) are required');
+  if (!['father', 'mother'].includes(role)) {
+    return badRequest('Valid role (father or mother) is required');
+  }
+
+  if (parent_id === id) {
+    return badRequest('A member cannot be their own parent');
   }
 
   const column = role === 'father' ? 'father_id' : 'mother_id';
 
   const { data, error } = await supabaseAdmin
     .from('family_members')
-    .update({ [column]: parent_id })
+    .update({ [column]: parent_id || null })
     .eq('id', id)
     .select()
     .single();

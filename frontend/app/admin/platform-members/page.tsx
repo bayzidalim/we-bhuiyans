@@ -5,8 +5,7 @@ import {
     fetchPlatformMembers, 
     createPlatformMember, 
     updatePlatformMember, 
-    deletePlatformMember, 
-    fetchAdminAPI 
+    deletePlatformMember
 } from '../../lib/api';
 
 interface PlatformMember {
@@ -14,28 +13,26 @@ interface PlatformMember {
     full_name: string;
     email: string;
     role: 'admin' | 'family' | 'outsider' | 'historian' | 'guest';
-    status: 'pending' | 'approved' | 'rejected';
-    claimed_tree_person_id: string | null;
-    tree_person_name?: string | null;
+    status: 'pending' | 'active' | 'inactive' | 'rejected';
 }
 
-interface TreePerson {
-    id: string;
+interface PlatformMemberFormData {
     full_name: string;
+    email: string;
+    role: PlatformMember['role'];
+    status: PlatformMember['status'];
 }
 
 export default function PlatformMembersPage() {
     const [members, setMembers] = useState<PlatformMember[]>([]);
-    const [treePeople, setTreePeople] = useState<TreePerson[]>([]);
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
     const [editingMember, setEditingMember] = useState<PlatformMember | null>(null);
-    const [formData, setFormData] = useState({
+    const [formData, setFormData] = useState<PlatformMemberFormData>({
         full_name: '',
         email: '',
         role: 'guest',
-        status: 'pending',
-        claimed_tree_person_id: ''
+        status: 'active'
     });
 
     useEffect(() => {
@@ -45,12 +42,8 @@ export default function PlatformMembersPage() {
     async function loadData() {
         setLoading(true);
         try {
-            const [m, t] = await Promise.all([
-                fetchPlatformMembers(),
-                fetchAdminAPI('/members') // Fetching tree people
-            ]);
+            const m = await fetchPlatformMembers();
             setMembers(m);
-            setTreePeople(t);
         } catch (err) {
             console.error('Failed to load members:', err);
         } finally {
@@ -61,29 +54,26 @@ export default function PlatformMembersPage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
-            const payload = {
-                ...formData,
-                claimed_tree_person_id: formData.claimed_tree_person_id || null
-            };
-
             if (editingMember) {
-                await updatePlatformMember(editingMember.id, payload);
+                await updatePlatformMember(editingMember.id, formData);
             } else {
-                await createPlatformMember(payload);
+                await createPlatformMember(formData);
             }
             setShowModal(false);
             loadData();
         } catch (err) {
+            console.error('Error saving member:', err);
             alert('Error saving member');
         }
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('Are you sure? This will delete the social profile but NOT the tree person.')) return;
+        if (!confirm('Are you sure you want to delete this social platform member?')) return;
         try {
             await deletePlatformMember(id);
             loadData();
         } catch (err) {
+            console.error('Error deleting member:', err);
             alert('Error deleting');
         }
     };
@@ -98,7 +88,7 @@ export default function PlatformMembersPage() {
                 <button 
                     onClick={() => {
                         setEditingMember(null);
-                        setFormData({ full_name: '', email: '', role: 'guest', status: 'pending', claimed_tree_person_id: '' });
+                        setFormData({ full_name: '', email: '', role: 'guest', status: 'active' });
                         setShowModal(true);
                     }}
                     className="px-4 py-2 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700 transition-all"
@@ -117,7 +107,6 @@ export default function PlatformMembersPage() {
                                 <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Name</th>
                                 <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Email</th>
                                 <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Role / Status</th>
-                                <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Claimed Person</th>
                                 <th className="px-6 py-4 text-xs font-bold text-gray-400 uppercase tracking-widest">Actions</th>
                             </tr>
                         </thead>
@@ -130,15 +119,12 @@ export default function PlatformMembersPage() {
                                         <div className="flex flex-col gap-1">
                                             <span className="text-xs font-black uppercase text-indigo-500">{m.role}</span>
                                             <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-full w-fit ${
-                                                m.status === 'approved' ? 'bg-green-100 text-green-700' : 
+                                                m.status === 'active' ? 'bg-green-100 text-green-700' : 
                                                 m.status === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'
                                             }`}>
                                                 {m.status}
                                             </span>
                                         </div>
-                                    </td>
-                                    <td className="px-6 py-4 text-sm text-gray-500 italic">
-                                        {m.tree_person_name || 'None'}
                                     </td>
                                     <td className="px-6 py-4">
                                         <div className="flex gap-2">
@@ -149,8 +135,7 @@ export default function PlatformMembersPage() {
                                                         full_name: m.full_name,
                                                         email: m.email,
                                                         role: m.role,
-                                                        status: m.status,
-                                                        claimed_tree_person_id: m.claimed_tree_person_id || ''
+                                                        status: m.status
                                                     });
                                                     setShowModal(true);
                                                 }}
@@ -206,7 +191,7 @@ export default function PlatformMembersPage() {
                                         <select 
                                             className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none"
                                             value={formData.role}
-                                            onChange={e => setFormData({...formData, role: e.target.value})}
+                                            onChange={e => setFormData({...formData, role: e.target.value as PlatformMember['role']})}
                                         >
                                             <option value="guest">Guest</option>
                                             <option value="family">Family</option>
@@ -220,26 +205,14 @@ export default function PlatformMembersPage() {
                                         <select 
                                             className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none"
                                             value={formData.status}
-                                            onChange={e => setFormData({...formData, status: e.target.value})}
+                                            onChange={e => setFormData({...formData, status: e.target.value as PlatformMember['status']})}
                                         >
+                                            <option value="active">Active</option>
                                             <option value="pending">Pending</option>
-                                            <option value="approved">Approved</option>
+                                            <option value="inactive">Inactive</option>
                                             <option value="rejected">Rejected</option>
                                         </select>
                                     </div>
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">Claimed Tree Person (Optional)</label>
-                                    <select 
-                                        className="w-full px-4 py-3 rounded-xl border border-gray-200 outline-none"
-                                        value={formData.claimed_tree_person_id}
-                                        onChange={e => setFormData({...formData, claimed_tree_person_id: e.target.value})}
-                                    >
-                                        <option value="">-- None --</option>
-                                        {treePeople.map(tp => (
-                                            <option key={tp.id} value={tp.id}>{tp.full_name}</option>
-                                        ))}
-                                    </select>
                                 </div>
                                 <div className="flex gap-3 pt-6">
                                     <button 

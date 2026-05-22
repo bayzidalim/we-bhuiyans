@@ -1,10 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { fetchAdminAPI } from '../../../lib/api';
-import { supabase } from '../../../lib/supabaseClient';
 
 interface Album {
   id: string;
@@ -23,7 +22,6 @@ interface UploadResult {
 type UploadStatus = 'idle' | 'uploading' | 'saving' | 'success' | 'error';
 
 export default function UploadPage() {
-  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Albums
@@ -126,8 +124,8 @@ export default function UploadPage() {
       setShowNewAlbum(false);
       setNewAlbumTitle('');
       setNewAlbumDescription('');
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create album');
     }
   };
 
@@ -193,10 +191,10 @@ export default function UploadPage() {
 
       setStatus('success');
       
-    } catch (err: any) {
+    } catch (err) {
       console.error('Upload error:', err);
       setStatus('error');
-      setError(err.message);
+      setError(err instanceof Error ? err.message : 'Upload failed');
     }
   };
 
@@ -282,10 +280,12 @@ export default function UploadPage() {
             
             {preview ? (
               <div className="relative aspect-video flex items-center justify-center">
-                <img
+                <Image
                   src={preview}
                   alt="Preview"
-                  className="max-h-80 max-w-full object-contain"
+                  fill
+                  unoptimized
+                  className="object-contain"
                 />
                 <button
                   onClick={(e) => {

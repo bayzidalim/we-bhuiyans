@@ -1,38 +1,13 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { fetchSearch } from '../lib/api';
+import { fetchSearch, SearchResults } from '../lib/api';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-interface SearchResult {
-  tree_people: Array<{
-    id: string;
-    full_name: string;
-    birth_year?: number;
-    death_year?: number;
-  }>;
-  social_members: Array<{
-    id: string;
-    full_name: string;
-    role: string;
-  }>;
-  stories: Array<{
-    id: string;
-    title: string;
-    excerpt: string;
-    language?: string;
-  }>;
-  photos: Array<{
-    id: string;
-    secure_url: string;
-    caption?: string;
-  }>;
-}
-
 export default function UnifiedSearch() {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<SearchResult | null>(null);
+  const [results, setResults] = useState<SearchResults | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);

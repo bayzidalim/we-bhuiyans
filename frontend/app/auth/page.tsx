@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/app/lib/supabaseClient';
 import { useAuth } from '@/app/context/AuthContext';
+import { useToast } from '@/app/context/ToastContext';
 import Link from 'next/link';
 
 type AuthView = 'signin' | 'signup' | 'forgot_password';
@@ -11,6 +12,7 @@ type AuthView = 'signin' | 'signup' | 'forgot_password';
 export default function AuthPage() {
   const router = useRouter();
   const { user } = useAuth();
+  const { success, error: toastError, info } = useToast();
   const [view, setView] = useState<AuthView>('signin');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +51,7 @@ export default function AuthPage() {
       if (error) throw error;
     } catch (err: any) {
       setError(err.message);
+      toastError(err.message || 'Failed to sign in with Google');
       setLoading(false);
     }
   };
@@ -66,10 +69,12 @@ export default function AuthPage() {
 
       if (error) throw error;
       
+      success('Successfully signed in! Welcome back.');
       // Success - Redirect happens via AuthContext or useEffect
       router.replace('/');
     } catch (err: any) {
       setError(err.message || 'Failed to sign in');
+      toastError(err.message || 'Failed to sign in');
       setLoading(false);
     }
   };
@@ -81,12 +86,14 @@ export default function AuthPage() {
 
     if (password !== confirmPassword) {
       setError("Passwords do not match");
+      toastError("Passwords do not match");
       setLoading(false);
       return;
     }
 
     if (password.length < 8) {
       setError("Password must be at least 8 characters");
+      toastError("Password must be at least 8 characters");
       setLoading(false);
       return;
     }
@@ -103,15 +110,19 @@ export default function AuthPage() {
       if (error) throw error;
 
       if (data?.user && !data.session) {
-        setMessage('Registration successful! Please check your email to confirm your account.');
+        const msg = 'Registration successful! Please check your email to confirm your account.';
+        setMessage(msg);
+        success(msg, 6000);
         setView('signin');
         setLoading(false);
       } else {
+        success('Account created and signed in successfully!');
         // Auto-login if confirmation not required
         router.replace('/');
       }
     } catch (err: any) {
       setError(err.message || 'Failed to sign up');
+      toastError(err.message || 'Failed to sign up');
       setLoading(false);
     }
   };
@@ -127,13 +138,17 @@ export default function AuthPage() {
         redirectTo: `${window.location.origin}/auth?view=reset`,
       });
       if (error) throw error;
-      setMessage('Password reset email sent! Check your inbox.');
+      const msg = 'Password reset email sent! Check your inbox.';
+      setMessage(msg);
+      success(msg, 6000);
       setLoading(false);
     } catch (err: any) {
       setError(err.message || 'Failed to send reset email');
+      toastError(err.message || 'Failed to send reset email');
       setLoading(false);
     }
   };
+
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 sm:px-6 lg:px-8 py-12">

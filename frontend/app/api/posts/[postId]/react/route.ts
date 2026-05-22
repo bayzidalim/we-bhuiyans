@@ -7,12 +7,16 @@
 import { NextResponse } from 'next/server';
 import { badRequest, notFound, serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
+import { requireVisiblePost } from '../../postAccess';
 
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ postId: string }> }
 ) {
   const { postId } = await params;
+  const accessError = await requireVisiblePost(request, postId);
+  if (accessError) return accessError;
+
   const body = await request.json();
   const { type } = body;
 

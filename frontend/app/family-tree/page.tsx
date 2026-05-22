@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import Link from 'next/link';
 import TreeCanvas, { TreeCanvasRef } from './TreeCanvas';
 import NodeDetailModal from './NodeDetailModal';
 import SearchBar from './SearchBar';
@@ -35,9 +36,9 @@ export default function FamilyTreePage() {
         // Transform the data format
         const treeData = parseFamilyData(json);
         setData(treeData);
-      } catch (err: any) {
+      } catch (err) {
         console.error('Data loading error:', err);
-        setError(err.message);
+        setError(err instanceof Error ? err.message : 'Failed to load family tree data');
       } finally {
         setLoading(false);
       }
@@ -116,12 +117,12 @@ export default function FamilyTreePage() {
                 {data?.nodes.length || 0} members • v{data?.meta.version || 1}
               </p>
             </div>
-            <a
+            <Link
               href="/"
               className="text-sm text-indigo-600 hover:text-indigo-800 font-medium md:hidden flex-shrink-0 ml-2"
             >
               ← Home
-            </a>
+            </Link>
           </div>
 
           {/* Search Bar */}
@@ -135,12 +136,12 @@ export default function FamilyTreePage() {
           </div>
 
           {/* Home Link (Desktop) */}
-          <a
+          <Link
             href="/"
             className="hidden md:block text-sm text-indigo-600 hover:text-indigo-800 font-medium flex-shrink-0"
           >
             ← Home
-          </a>
+          </Link>
         </div>
       </header>
 

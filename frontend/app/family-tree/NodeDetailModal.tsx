@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import Link from 'next/link';
 import { PositionedNode, FamilyTreeData, TreeEdge } from './types';
 
 
@@ -288,14 +287,6 @@ export default function NodeDetailModal({ node, data, onClose }: NodeDetailModal
 
                 {/* Footer Action */}
                 <div className="px-6 pb-6 flex flex-col gap-3">
-                    <Link
-                        href={`/profile/${node.id}`}
-                        className="w-full py-3 px-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 
-                            text-white font-semibold rounded-xl transition-all duration-200 shadow-lg shadow-indigo-500/25
-                            focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 text-center"
-                    >
-                        View Full Profile
-                    </Link>
                     <button
                         onClick={onClose}
                         className="w-full py-3 px-4 bg-gray-100 hover:bg-gray-200 

@@ -17,8 +17,7 @@ export async function GET(
   const { data, error } = await supabaseAdmin
     .from('platform_members')
     .select(`
-      id, full_name, email, role, claimed_tree_person_id,
-      family_members!claimed_tree_person_id ( full_name ),
+      id, full_name, email, role,
       member_profiles ( bio, avatar_url, cover_url, visibility )
     `)
     .eq('id', memberId)
@@ -45,8 +44,6 @@ export async function GET(
     full_name: profile.full_name,
     email: profile.email,
     role: profile.role,
-    claimed_tree_person_id: profile.claimed_tree_person_id,
-    tree_person_name: profile.family_members?.full_name ?? null,
     bio: profile.member_profiles?.bio ?? null,
     avatar_url: profile.member_profiles?.avatar_url ?? null,
     cover_url: profile.member_profiles?.cover_url ?? null,
