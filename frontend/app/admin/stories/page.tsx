@@ -37,7 +37,7 @@ interface CloudinaryUpload {
 const emptyForm: StoryForm = {
   title: '',
   content: '',
-  language: 'en',
+  language: 'en', // Default to English
   published: true,
 };
 
@@ -421,30 +421,15 @@ export default function AdminStoriesPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1" htmlFor="story-language">Language</label>
-                <select
-                  id="story-language"
-                  value={form.language}
-                  onChange={(event) => setForm((prev) => ({ ...prev, language: event.target.value }))}
-                  className="w-full rounded-lg border border-gray-300 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-3 py-2 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="en">English</option>
-                  <option value="bn">Bangla</option>
-                  <option value="mixed">Mixed</option>
-                </select>
-              </div>
-              <label className="flex items-center gap-3 rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2 mt-6">
-                <input
-                  type="checkbox"
-                  checked={form.published}
-                  onChange={(event) => setForm((prev) => ({ ...prev, published: event.target.checked }))}
-                  className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                />
-                <span className="text-sm font-medium text-gray-700 dark:text-zinc-300">Published</span>
-              </label>
-            </div>
+            <label className="flex items-center gap-3 rounded-lg border border-gray-200 dark:border-zinc-800 px-3 py-2">
+              <input
+                type="checkbox"
+                checked={form.published}
+                onChange={(event) => setForm((prev) => ({ ...prev, published: event.target.checked }))}
+                className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+              />
+              <span className="text-sm font-medium text-gray-700 dark:text-zinc-300">Published</span>
+            </label>
 
             <button
               type="submit"
