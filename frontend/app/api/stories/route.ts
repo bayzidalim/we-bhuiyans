@@ -1,11 +1,11 @@
 /**
  * GET  /api/stories      — list published stories
- * POST /api/stories      — create story (admin required)
+ * POST /api/stories      — create story (any authenticated user)
  * Replaces: backend/src/routes/stories.js
  */
 
 import { NextResponse } from 'next/server';
-import { requireAdmin, badRequest, serverError } from '@/app/lib/authHelpers';
+import { requireAdmin, requireProfile, badRequest, serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
 interface StoryRow {
@@ -81,14 +81,21 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const adminResult = await requireAdmin(request);
-  if (adminResult instanceof NextResponse) return adminResult;
-  const { user } = adminResult;
+  // Any authenticated user with a profile can create stories
+  const profileResult = await requireProfile(request);
+  if (profileResult instanceof NextResponse) return profileResult;
+  const { user, profile } = profileResult;
 
   const body = await request.json();
   const { title, content, language, published } = body;
 
   if (!title) return badRequest('title is required');
+
+  // Admin stories auto-publish; non-admin stories default to unpublished (pending review)
+  const isAdmin = profile.role === 'admin' || profile.is_admin === true;
+  const storyPublished = published !== undefined
+    ? (isAdmin ? published : false)  // Non-admins cannot force-publish
+    : isAdmin;                        // Default: true for admins, false for others
 
   const { data, error } = await supabaseAdmin
     .from('stories')
@@ -97,7 +104,7 @@ export async function POST(request: Request) {
       content: content ?? null,
       language: language ?? null,
       created_by: user.id,
-      published: published !== undefined ? published : true,
+      published: storyPublished,
     })
     .select()
     .single();
@@ -109,12 +116,19 @@ export async function POST(request: Request) {
     try {
       await supabaseAdmin.from('notifications').insert({
         type: 'story_submission',
-        title: 'New Story Submitted',
-        message: `A new story was added: "${data.title}"`,
-        metadata: { storyId: data.id, storyTitle: data.title, authorId: data.created_by },
+        title: isAdmin ? 'New Story Published' : 'New Story Pending Review',
+        message: `"${data.title}" was submitted by ${profile.full_name}`,
+        metadata: {
+          storyId: data.id,
+          storyTitle: data.title,
+          authorId: user.id,
+          authorName: profile.full_name,
+          published: storyPublished,
+        },
       });
     } catch { /* non-blocking */ }
   })();
 
   return NextResponse.json(data, { status: 201 });
 }
+

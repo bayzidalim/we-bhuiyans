@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch, createStory, deleteStory, fetchAdminAPI, updateStory, uploadStoryImage } from '@/app/lib/api';
+import { useToast } from '@/app/context/ToastContext';
 import { StoryImage } from '@/app/types/archive';
 
 interface Story {
@@ -57,6 +58,7 @@ function formatDate(value: string) {
 
 export default function AdminStoriesPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { success: toastSuccess, error: toastError } = useToast();
   const [stories, setStories] = useState<Story[]>([]);
   const [form, setForm] = useState<StoryForm>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -147,6 +149,20 @@ export default function AdminStoriesPage() {
       await loadStories();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete story');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleApprove(story: Story) {
+    setSaving(true);
+    setError(null);
+    try {
+      await updateStory(story.id, { title: story.title, published: true });
+      toastSuccess(`"${story.title}" has been published!`);
+      await loadStories();
+    } catch (err) {
+      toastError(err instanceof Error ? err.message : 'Failed to approve story');
     } finally {
       setSaving(false);
     }
@@ -359,15 +375,27 @@ export default function AdminStoriesPage() {
                       <p className="text-xs text-gray-400 dark:text-zinc-500 mt-2">{formatDate(story.created_at)}</p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
+                      {!story.published && (
+                        <button
+                          onClick={() => handleApprove(story)}
+                          disabled={saving}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
+                        >
+                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                          Approve
+                        </button>
+                      )}
                       {story.published && (
                         <Link href={`/stories/${story.id}`} className="text-sm font-medium text-gray-500 hover:text-gray-900 dark:text-zinc-400 dark:hover:text-white">
                           View
                         </Link>
                       )}
-                      <button onClick={() => startEdit(story)} className="text-sm font-medium text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300">
+                      <button onClick={() => startEdit(story)} className="text-sm font-medium text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300 cursor-pointer">
                         Edit
                       </button>
-                      <button onClick={() => handleDelete(story.id)} className="text-sm font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">
+                      <button onClick={() => handleDelete(story.id)} className="text-sm font-medium text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300 cursor-pointer">
                         Delete
                       </button>
                     </div>

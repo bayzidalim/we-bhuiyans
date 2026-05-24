@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 import { Story, StoryImage } from '@/app/types/archive';
 import StoryCard from './StoryCard';
+import StorySubmitForm from './StorySubmitForm';
 
 export const dynamic = 'force-dynamic';
 
@@ -113,6 +114,9 @@ export default async function StoriesPage({
           Search
         </button>
       </form>
+
+      {/* Story Submission Form — visible to logged-in users only */}
+      <StorySubmitForm />
 
       {stories.length === 0 ? (
         <div className="max-w-sm mx-auto text-center py-16 px-8 bg-white dark:bg-zinc-900 border border-gray-100 dark:border-zinc-800 rounded-3xl shadow-xl space-y-5 animate-fade-scale">
