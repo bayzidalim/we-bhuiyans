@@ -9,6 +9,18 @@ import { NextResponse } from 'next/server';
 import { requireAdmin, badRequest, notFound, serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
+interface CoverPhoto {
+  secure_url: string | null;
+}
+
+interface AlbumWithCover {
+  photos?: CoverPhoto | CoverPhoto[] | null;
+}
+
+function getCoverPhoto(photos: AlbumWithCover['photos']) {
+  return Array.isArray(photos) ? photos[0] ?? null : photos ?? null;
+}
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -33,9 +45,12 @@ export async function GET(
 
   if (albumRes.error || !albumRes.data) return notFound('Album not found');
 
+  const album = albumRes.data as typeof albumRes.data & AlbumWithCover;
+  const coverPhoto = getCoverPhoto(album.photos);
+
   return NextResponse.json({
-    ...albumRes.data,
-    cover_url: (albumRes.data as any).photos?.secure_url ?? null,
+    ...album,
+    cover_url: coverPhoto?.secure_url ?? null,
     photos: photosRes.data ?? [],
   });
 }

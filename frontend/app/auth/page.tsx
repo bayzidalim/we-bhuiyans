@@ -5,14 +5,20 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/app/lib/supabaseClient';
 import { useAuth } from '@/app/context/AuthContext';
 import { useToast } from '@/app/context/ToastContext';
-import Link from 'next/link';
 
 type AuthView = 'signin' | 'signup' | 'forgot_password';
+
+const inputClassName =
+  'mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-950 caret-indigo-600 shadow-sm placeholder:text-gray-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 sm:text-sm';
+
+function getErrorMessage(err: unknown, fallback: string) {
+  return err instanceof Error ? err.message : fallback;
+}
 
 export default function AuthPage() {
   const router = useRouter();
   const { user } = useAuth();
-  const { success, error: toastError, info } = useToast();
+  const { success, error: toastError } = useToast();
   const [view, setView] = useState<AuthView>('signin');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,9 +55,10 @@ export default function AuthPage() {
         },
       });
       if (error) throw error;
-    } catch (err: any) {
-      setError(err.message);
-      toastError(err.message || 'Failed to sign in with Google');
+    } catch (err: unknown) {
+      const message = getErrorMessage(err, 'Failed to sign in with Google');
+      setError(message);
+      toastError(message);
       setLoading(false);
     }
   };
@@ -72,9 +79,10 @@ export default function AuthPage() {
       success('Successfully signed in! Welcome back.');
       // Success - Redirect happens via AuthContext or useEffect
       router.replace('/');
-    } catch (err: any) {
-      setError(err.message || 'Failed to sign in');
-      toastError(err.message || 'Failed to sign in');
+    } catch (err: unknown) {
+      const message = getErrorMessage(err, 'Failed to sign in');
+      setError(message);
+      toastError(message);
       setLoading(false);
     }
   };
@@ -120,9 +128,10 @@ export default function AuthPage() {
         // Auto-login if confirmation not required
         router.replace('/');
       }
-    } catch (err: any) {
-      setError(err.message || 'Failed to sign up');
-      toastError(err.message || 'Failed to sign up');
+    } catch (err: unknown) {
+      const message = getErrorMessage(err, 'Failed to sign up');
+      setError(message);
+      toastError(message);
       setLoading(false);
     }
   };
@@ -142,9 +151,10 @@ export default function AuthPage() {
       setMessage(msg);
       success(msg, 6000);
       setLoading(false);
-    } catch (err: any) {
-      setError(err.message || 'Failed to send reset email');
-      toastError(err.message || 'Failed to send reset email');
+    } catch (err: unknown) {
+      const message = getErrorMessage(err, 'Failed to send reset email');
+      setError(message);
+      toastError(message);
       setLoading(false);
     }
   };
@@ -221,7 +231,7 @@ export default function AuthPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                    className={inputClassName}
                 />
             </div>
 
@@ -238,7 +248,7 @@ export default function AuthPage() {
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                        className={inputClassName}
                     />
                 </div>
             )}
@@ -256,7 +266,7 @@ export default function AuthPage() {
                         required
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                        className={inputClassName}
                     />
                 </div>
             )}
@@ -290,7 +300,7 @@ export default function AuthPage() {
         <div className="text-center text-sm">
             {view === 'signin' ? (
                 <p className="text-gray-600">
-                    Don't have an account?{' '}
+                    Don&apos;t have an account?{' '}
                     <button onClick={() => { setView('signup'); clearForm(); }} className="font-medium text-indigo-600 hover:text-indigo-500">
                         Sign up
                     </button>
