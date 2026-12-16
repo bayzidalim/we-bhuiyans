@@ -45,8 +45,19 @@ export default function Header() {
           
           {/* Desktop Links */}
           <div className="hidden lg:flex items-center gap-8">
-            <Link 
-              href="/family-tree" 
+            <Link
+              href="/dashboard"
+              aria-current={pathname === '/dashboard' ? 'page' : undefined}
+              className={`text-sm font-semibold transition-all duration-200 pb-1 border-b-2 ${
+                pathname === '/dashboard'
+                  ? 'text-indigo-600 dark:text-white border-indigo-600 dark:border-white'
+                  : 'text-gray-600 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-white border-transparent'
+              }`}
+            >
+              Dashboard
+            </Link>
+            <Link
+              href="/family-tree"
               aria-current={pathname === '/family-tree' ? 'page' : undefined}
               className={`text-sm font-semibold transition-all duration-200 pb-1 border-b-2 ${
                 pathname === '/family-tree'
@@ -56,8 +67,8 @@ export default function Header() {
             >
               Family Tree
             </Link>
-            <Link 
-              href="/media" 
+            <Link
+              href="/media"
               aria-current={pathname === '/media' ? 'page' : undefined}
               className={`text-sm font-semibold transition-all duration-200 pb-1 border-b-2 ${
                 pathname === '/media'
@@ -67,8 +78,8 @@ export default function Header() {
             >
               Gallery
             </Link>
-            <Link 
-              href="/stories" 
+            <Link
+              href="/stories"
               aria-current={pathname === '/stories' ? 'page' : undefined}
               className={`text-sm font-semibold transition-all duration-200 pb-1 border-b-2 ${
                 pathname === '/stories'
@@ -273,8 +284,20 @@ export default function Header() {
             {/* Navigation Links */}
             <div className="space-y-4">
               <p className="text-xs font-semibold text-gray-500 dark:text-zinc-400 uppercase tracking-wider mb-1">Explore</p>
-              <Link 
-                href="/family-tree" 
+              <Link
+                href="/dashboard"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-current={pathname === '/dashboard' ? 'page' : undefined}
+                className={`block text-lg font-bold transition-colors ${
+                  pathname === '/dashboard'
+                    ? 'text-indigo-600 dark:text-indigo-400'
+                    : 'text-gray-800 hover:text-indigo-600 dark:text-zinc-200 dark:hover:text-white'
+                }`}
+              >
+                Dashboard
+              </Link>
+              <Link
+                href="/family-tree"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-current={pathname === '/family-tree' ? 'page' : undefined}
                 className={`block text-lg font-bold transition-colors ${

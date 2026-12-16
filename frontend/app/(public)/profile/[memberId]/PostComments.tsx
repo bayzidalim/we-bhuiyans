@@ -65,8 +65,8 @@ export default function PostComments({ postId }: { postId: string }) {
             setComments(prev => [...prev, newComment]);
             setCommentText('');
             setTimeout(scrollToBottom, 100);
-        } catch (err: any) {
-            setError(err.message || 'Failed to post comment');
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Failed to post comment');
         } finally {
             setSubmitting(false);
         }

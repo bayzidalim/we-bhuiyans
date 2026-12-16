@@ -70,8 +70,8 @@ export default function StorySubmitForm() {
       setContent('');
       setLanguage('en');
       setIsOpen(false);
-    } catch (err: any) {
-      toastError(err.message || 'Failed to submit story. Please try again.');
+    } catch (err: unknown) {
+      toastError(err instanceof Error ? err.message : 'Failed to submit story. Please try again.');
     } finally {
       setSubmitting(false);
     }

@@ -3,10 +3,10 @@
 import React from 'react';
 
 // Reusable Pulse Wrapper
-export function PulseSkeleton({ className, children }: { className?: string; children: React.ReactNode }) {
+export function PulseSkeleton({ className, children }: { className?: string; children?: React.ReactNode }) {
   return (
     <div className={`animate-pulse bg-gray-200/60 dark:bg-zinc-800/60 rounded ${className || ''}`}>
-      <div className="opacity-0">{children}</div>
+      {children ? <div className="opacity-0">{children}</div> : null}
     </div>
   );
 }

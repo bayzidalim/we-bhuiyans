@@ -24,8 +24,8 @@ export default function MembersTable() {
         // Ensure endpoint matches backend route
         const data = await apiFetch('/admin/members');
         setMembers(data);
-      } catch (err: any) {
-        setError(err.message);
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Failed to load members');
       } finally {
         setLoading(false);
       }

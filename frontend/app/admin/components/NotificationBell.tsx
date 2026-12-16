@@ -37,8 +37,8 @@ export default function NotificationBell() {
       const response = await fetchNotifications({ limit: 10 });
       setNotifications(response.notifications);
       setUnreadCount(response.pagination.unread);
-    } catch (err: any) {
-      setError(err.message || 'Failed to load notifications');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load notifications');
     } finally {
       setLoading(false);
     }

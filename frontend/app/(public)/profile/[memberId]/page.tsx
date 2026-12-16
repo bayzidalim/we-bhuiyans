@@ -33,11 +33,12 @@ export default function ProfilePage() {
                 setLoading(true);
                 const data = await fetchProfile(memberId as string);
                 setProfile(data);
-            } catch (err: any) {
+            } catch (err: unknown) {
                 console.error('Failed to load profile:', err);
-                if (err.message.includes('403')) {
+                const message = err instanceof Error ? err.message : '';
+                if (message.includes('403')) {
                     setError('family_only');
-                } else if (err.message.includes('404')) {
+                } else if (message.includes('404')) {
                     setError('not_found');
                 } else {
                     setError('fetch_error');

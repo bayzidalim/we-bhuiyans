@@ -41,7 +41,7 @@ export default function EditMemberForm({ memberId }: EditMemberFormProps) {
         });
 
         setMembers(allMembers);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error(err);
         setError('Failed to load data');
       } finally {
