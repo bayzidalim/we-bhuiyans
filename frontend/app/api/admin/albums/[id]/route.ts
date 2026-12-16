@@ -8,6 +8,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin, badRequest, notFound, serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
+import { revalidateMedia } from '@/app/lib/revalidatePublic';
 
 interface CoverPhoto {
   secure_url: string | null;
@@ -76,6 +77,7 @@ export async function PUT(
     .single();
 
   if (error || !data) return notFound('Album not found');
+  revalidateMedia();
   return NextResponse.json(data);
 }
 
@@ -97,5 +99,6 @@ export async function DELETE(
 
   if (error) return serverError('Failed to delete album', error.message);
   if (!data) return notFound('Album not found');
+  revalidateMedia();
   return NextResponse.json({ message: 'Album deleted', id });
 }

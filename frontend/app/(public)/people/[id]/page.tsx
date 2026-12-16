@@ -13,7 +13,20 @@ import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
-export const dynamic = 'force-dynamic';
+// Statically regenerated every 5 minutes and served from the CDN. Next 16 only
+// applies `revalidate` to a dynamic segment when `generateStaticParams` exists,
+// so we enumerate the public member ids at build time; ids created later are
+// still rendered on demand (`dynamicParams` stays true by default).
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+    const { data } = await supabaseAdmin
+        .from('family_members')
+        .select('id')
+        .eq('privacy', 'public')
+        .limit(500);
+    return (data ?? []).map((m: { id: string }) => ({ id: m.id }));
+}
 
 interface RichProfileData {
     member: {
@@ -65,22 +78,20 @@ interface RichProfileData {
 
 async function fetchRichProfile(id: string): Promise<RichProfileData | null> {
     try {
-        const { data: member, error: memberError } = await supabaseAdmin
-            .from('family_members')
-            .select(`
-                id, full_name, gender, birth_year, death_year,
-                biography, photo_secure_url,
-                place_of_birth, place_of_death, occupation, privacy
-            `)
-            .eq('id', id)
-            .eq('privacy', 'public')
-            .single();
-
-        if (memberError || !member) {
-            return null;
-        }
-
-        const [eventsRes, achievementsRes, documentsRes, recipesRes] = await Promise.all([
+        // All five queries go out in a single parallel wave. Every related table
+        // is already scoped by the member id, so there is no need to wait for
+        // the member row before fetching them (saves a full Supabase round trip).
+        const [memberRes, eventsRes, achievementsRes, documentsRes, recipesRes] = await Promise.all([
+            supabaseAdmin
+                .from('family_members')
+                .select(`
+                    id, full_name, gender, birth_year, death_year,
+                    biography, photo_secure_url,
+                    place_of_birth, place_of_death, occupation, privacy
+                `)
+                .eq('id', id)
+                .eq('privacy', 'public')
+                .single(),
             supabaseAdmin
                 .from('events')
                 .select('id, title, description, event_date, date_precision, event_type, location')
@@ -107,8 +118,12 @@ async function fetchRichProfile(id: string): Promise<RichProfileData | null> {
                 .order('created_at', { ascending: false }),
         ]);
 
+        if (memberRes.error || !memberRes.data) {
+            return null;
+        }
+
         return {
-            member: member as RichProfileData['member'],
+            member: memberRes.data as RichProfileData['member'],
             events: (eventsRes.data ?? []) as RichProfileData['events'],
             achievements: (achievementsRes.data ?? []) as RichProfileData['achievements'],
             documents: (documentsRes.data ?? []) as RichProfileData['documents'],

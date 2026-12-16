@@ -7,6 +7,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin, requireProfile, badRequest, serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
+import { revalidateStories } from '@/app/lib/revalidatePublic';
 
 interface StoryRow {
   id: string;
@@ -129,6 +130,7 @@ export async function POST(request: Request) {
     } catch { /* non-blocking */ }
   })();
 
+  revalidateStories();
   return NextResponse.json(data, { status: 201 });
 }
 

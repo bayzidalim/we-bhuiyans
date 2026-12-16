@@ -12,10 +12,34 @@
  */
 
 import Link from 'next/link';
+import { unstable_cache } from 'next/cache';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 3600;
+// `/calendar` reads `searchParams` (year/month), so the page itself is always
+// rendered per request. Cache the month's events query instead: repeat visits
+// and prev/next month navigation then hit the Next.js data cache instead of
+// paying a ~250ms round trip to Supabase (ap-south-1) on every request.
+const getMonthEvents = unstable_cache(
+    async (startDate: string, endDate: string) => {
+        const { data, error } = await supabaseAdmin
+            .from('events')
+            .select(`
+                id, member_id, title, description, event_date, event_type,
+                family_members ( id, name:full_name )
+            `)
+            .eq('privacy', 'public')
+            .gte('event_date', startDate)
+            .lte('event_date', endDate)
+            .order('event_date', { ascending: true });
+
+        if (error) {
+            console.error('[calendar/page] Failed to fetch events:', error);
+        }
+        return data ?? [];
+    },
+    ['calendar-month-events'],
+    { revalidate: 300, tags: ['events'] }
+);
 
 interface CalendarEvent {
     id: string;
@@ -89,16 +113,7 @@ export default async function CalendarPage({
     const startDate = `${year}-${String(month).padStart(2, '0')}-01`;
     const endDate = new Date(Date.UTC(year, month, 0)).toISOString().split('T')[0];
 
-    const eventsResult = await supabaseAdmin
-        .from('events')
-        .select(`
-            id, member_id, title, description, event_date, event_type,
-            family_members ( id, name:full_name )
-        `)
-        .eq('privacy', 'public')
-        .gte('event_date', startDate)
-        .lte('event_date', endDate)
-        .order('event_date', { ascending: true });
+    const monthEvents = await getMonthEvents(startDate, endDate);
 
     // Build event map: date -> events[]
     // TODO(rich): recurring birthdays/death anniversaries require a real
@@ -106,7 +121,7 @@ export default async function CalendarPage({
     // Add them back here once full dates exist.
     const eventsByDate = new Map<string, CalendarEvent[]>();
 
-    for (const e of eventsResult.data ?? []) {
+    for (const e of monthEvents) {
         const member = Array.isArray(e.family_members) ? e.family_members[0] : e.family_members;
         const calEvent: CalendarEvent = {
             id: e.id,

@@ -8,6 +8,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin, badRequest, notFound, serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
+import { revalidateStories } from '@/app/lib/revalidatePublic';
 
 export async function GET(
   request: Request,
@@ -75,5 +76,6 @@ export async function POST(
     .single();
 
   if (error) return serverError('Database error', error.message);
+  revalidateStories();
   return NextResponse.json(data, { status: 201 });
 }

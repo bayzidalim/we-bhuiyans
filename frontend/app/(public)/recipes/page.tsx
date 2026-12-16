@@ -9,8 +9,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 3600;
+// Statically regenerated every 5 minutes and served from the CDN.
+export const revalidate = 300;
 
 interface RecipeRow {
     id: string;

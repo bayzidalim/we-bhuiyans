@@ -12,6 +12,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 import { serverError, badRequest } from '@/app/lib/authHelpers';
 import { EventListQuerySchema } from '@/app/lib/eventSchema';
+import { PUBLIC_LIST_CACHE } from '@/app/lib/httpCache';
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
@@ -34,7 +35,9 @@ export async function GET(request: Request) {
 
     const params = parseResult.data;
 
-    // Only return public events for the public API
+    // Only return public events for the public API.
+    // `count: 'exact'` piggybacks the total row count on the same request, so
+    // pagination metadata no longer costs a second round trip to Supabase.
     let query = supabaseAdmin
         .from('events')
         .select(`
@@ -42,7 +45,7 @@ export async function GET(request: Request) {
             event_type, location, latitude, longitude, related_event_id,
             privacy, created_at, updated_at,
             family_members ( id, name:full_name )
-        `)
+        `, { count: 'exact' })
         .eq('privacy', 'public')
         .order('event_date', { ascending: true })
         .range(params.offset, params.offset + params.limit - 1);
@@ -66,24 +69,11 @@ export async function GET(request: Request) {
         query = query.lte('event_date', params.end_date);
     }
 
-    const { data, error } = await query;
+    const { data, error, count } = await query;
 
     if (error) return serverError('Database error', error.message);
 
     // Total matching rows (ignoring limit/offset) for pagination metadata.
-    let countQuery = supabaseAdmin
-        .from('events')
-        .select('id', { count: 'exact', head: true })
-        .eq('privacy', 'public');
-    if (params.member_id) countQuery = countQuery.eq('member_id', params.member_id);
-    if (params.event_type) countQuery = countQuery.eq('event_type', params.event_type);
-    if (params.year) {
-        countQuery = countQuery.gte('event_date', `${params.year}-01-01`).lte('event_date', `${params.year}-12-31`);
-    }
-    if (params.start_date) countQuery = countQuery.gte('event_date', params.start_date);
-    if (params.end_date) countQuery = countQuery.lte('event_date', params.end_date);
-    const { count } = await countQuery;
-
     return NextResponse.json({
         events: data ?? [],
         pagination: {
@@ -92,5 +82,7 @@ export async function GET(request: Request) {
             count: count ?? 0,
             total: count ?? 0,
         },
+    }, {
+        headers: { 'Cache-Control': PUBLIC_LIST_CACHE },
     });
 }

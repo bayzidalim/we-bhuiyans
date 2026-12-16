@@ -1,11 +1,17 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 import { Album, Photo } from '@/app/types/archive';
-import cloudinaryLoader from './components/cloudinaryLoader';
+import CloudinaryImage from './components/CloudinaryImage';
 import PhotoGrid from './components/PhotoGrid';
 
-export const dynamic = 'force-dynamic';
+// Statically regenerated every 5 minutes and served from the CDN.
+export const revalidate = 300;
+
+interface AlbumCoverPhoto {
+  secure_url: string | null;
+  width: number | null;
+  height: number | null;
+}
 
 interface AlbumWithCover {
   id: string;
@@ -13,11 +19,7 @@ interface AlbumWithCover {
   description: string | null;
   created_at: string;
   cover_photo_id: string | null;
-  photos?: Array<{
-    secure_url: string | null;
-    width: number | null;
-    height: number | null;
-  }> | null;
+  photos?: AlbumCoverPhoto | AlbumCoverPhoto[] | null;
 }
 
 interface PhotoWithAlbum {
@@ -43,57 +45,68 @@ function getPhotoAlbum(album: PhotoWithAlbum['photo_albums']): PhotoAlbumEmbed |
 }
 
 export default async function MediaGalleryPage() {
-  // Fetch albums
-  const { data: dataAlbums, error: errorAlbums } = await supabaseAdmin
-    .from('photo_albums')
-    .select(`
-      id,
-      title,
-      description,
-      created_at,
-      cover_photo_id,
-      photos!cover_photo_id ( secure_url, width, height )
-    `)
-    .order('created_at', { ascending: false });
+  // Single round trip: albums, the newest photos, and the album_id of every
+  // photo are fetched in parallel. Per-album photo counts are then derived in
+  // JS instead of firing one COUNT query per album (which used to make this
+  // page take N+2 sequential Supabase round trips).
+  const [albumsRes, photosRes, albumIdRowsRes] = await Promise.all([
+    supabaseAdmin
+      .from('photo_albums')
+      .select(`
+        id,
+        title,
+        description,
+        created_at,
+        cover_photo_id,
+        photos!cover_photo_id ( secure_url, width, height )
+      `)
+      .order('created_at', { ascending: false }),
+    supabaseAdmin
+      .from('photos')
+      .select(`
+        id, public_id, secure_url, width, height, format, caption, tags, created_at,
+        photo_albums!photos_album_id_fkey ( id, title )
+      `)
+      .order('created_at', { ascending: false })
+      .range(0, 11),
+    supabaseAdmin
+      .from('photos')
+      .select('album_id')
+      .not('album_id', 'is', null),
+  ]);
 
-  if (errorAlbums) {
-    console.error('[media/page] Failed to fetch albums from Supabase:', errorAlbums);
+  if (albumsRes.error) {
+    console.error('[media/page] Failed to fetch albums from Supabase:', albumsRes.error);
+  }
+  if (photosRes.error) {
+    console.error('[media/page] Failed to fetch photos from Supabase:', photosRes.error);
   }
 
-  const albums: Album[] = await Promise.all(
-    ((dataAlbums ?? []) as AlbumWithCover[]).map(async (album) => {
-      const coverPhoto = album.photos?.[0] ?? null;
-      const { count } = await supabaseAdmin
-        .from('photos')
-        .select('*', { count: 'exact', head: true })
-        .eq('album_id', album.id);
-
-      return {
-        id: album.id,
-        title: album.title,
-        description: album.description,
-        created_at: album.created_at,
-        cover_url: coverPhoto?.secure_url ?? null,
-        cover_width: coverPhoto?.width ?? null,
-        cover_height: coverPhoto?.height ?? null,
-        photo_count: count ?? 0,
-      };
-    })
-  );
-
-  // Fetch photos
-  const { data: dataPhotos, error: errorPhotos } = await supabaseAdmin
-    .from('photos')
-    .select(`
-      id, public_id, secure_url, width, height, format, caption, tags, created_at,
-      photo_albums!photos_album_id_fkey ( id, title )
-    `)
-    .order('created_at', { ascending: false })
-    .range(0, 11);
-
-  if (errorPhotos) {
-    console.error('[media/page] Failed to fetch photos from Supabase:', errorPhotos);
+  const photoCounts = new Map<string, number>();
+  for (const row of (albumIdRowsRes.data ?? []) as Array<{ album_id: string | null }>) {
+    if (!row.album_id) continue;
+    photoCounts.set(row.album_id, (photoCounts.get(row.album_id) ?? 0) + 1);
   }
+
+  const albums: Album[] = ((albumsRes.data ?? []) as AlbumWithCover[]).map((album) => {
+    const embeddedCover = album.photos;
+    const coverPhoto = Array.isArray(embeddedCover)
+      ? embeddedCover[0] ?? null
+      : embeddedCover ?? null;
+
+    return {
+      id: album.id,
+      title: album.title,
+      description: album.description,
+      created_at: album.created_at,
+      cover_url: coverPhoto?.secure_url ?? null,
+      cover_width: coverPhoto?.width ?? null,
+      cover_height: coverPhoto?.height ?? null,
+      photo_count: photoCounts.get(album.id) ?? 0,
+    };
+  });
+
+  const dataPhotos = photosRes.data;
 
   const photos: Photo[] = ((dataPhotos ?? []) as PhotoWithAlbum[]).map((p) => {
     const album = getPhotoAlbum(p.photo_albums);
@@ -166,8 +179,7 @@ export default async function MediaGalleryPage() {
                   >
                     <div className="aspect-video relative bg-gray-100 dark:bg-zinc-950 overflow-hidden">
                       {album.cover_url ? (
-                        <Image
-                          loader={cloudinaryLoader}
+                        <CloudinaryImage
                           src={album.cover_url}
                           alt={album.title}
                           fill

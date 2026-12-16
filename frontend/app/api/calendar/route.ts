@@ -12,6 +12,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 import { serverError, badRequest } from '@/app/lib/authHelpers';
+import { PUBLIC_LIST_CACHE } from '@/app/lib/httpCache';
 
 export interface CalendarEvent {
     id: string;
@@ -46,28 +47,32 @@ export async function GET(request: Request) {
             ? new Date(year, month, 0).toISOString().split('T')[0] // last day of month
             : `${year}-12-31`;
 
-        const { data: events, error: eventsError } = await supabaseAdmin
-            .from('events')
-            .select(`
-                id, member_id, title, description, event_date, event_type,
-                family_members ( id, name:full_name )
-            `)
-            .eq('privacy', 'public')
-            .gte('event_date', startDate)
-            .lte('event_date', endDate)
-            .order('event_date', { ascending: true });
+        // The two queries are independent, so run them in one parallel wave
+        // instead of paying two sequential Supabase round trips.
+        const [eventsRes, membersRes] = await Promise.all([
+            supabaseAdmin
+                .from('events')
+                .select(`
+                    id, member_id, title, description, event_date, event_type,
+                    family_members ( id, name:full_name )
+                `)
+                .eq('privacy', 'public')
+                .gte('event_date', startDate)
+                .lte('event_date', endDate)
+                .order('event_date', { ascending: true }),
+            supabaseAdmin
+                .from('family_members')
+                .select('id, full_name, birth_year, death_year')
+                .eq('privacy', 'public')
+                .not('birth_year', 'is', null),
+        ]);
+
+        const { data: events, error: eventsError } = eventsRes;
+        const { data: members, error: membersError } = membersRes;
 
         if (eventsError) {
             return serverError('Database error', eventsError.message);
         }
-
-        // 2) Fetch family members with birth/death years for recurring events
-        const { data: members, error: membersError } = await supabaseAdmin
-            .from('family_members')
-            .select('id, full_name, birth_year, death_year')
-            .eq('privacy', 'public')
-            .not('birth_year', 'is', null);
-
         if (membersError) {
             return serverError('Database error', membersError.message);
         }
@@ -135,6 +140,8 @@ export async function GET(request: Request) {
             year,
             month,
             events: calendarEvents,
+        }, {
+            headers: { 'Cache-Control': PUBLIC_LIST_CACHE },
         });
     } catch (err) {
         const message = err instanceof Error ? err.message : 'Unknown error';

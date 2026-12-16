@@ -7,6 +7,7 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 import { serverError, badRequest } from '@/app/lib/authHelpers';
 import { RecipeListQuerySchema } from '@/app/lib/recipeSchema';
+import { PUBLIC_LIST_CACHE } from '@/app/lib/httpCache';
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
@@ -28,6 +29,8 @@ export async function GET(request: Request) {
 
     const params = parseResult.data;
 
+    // `count: 'exact'` piggybacks the total row count on the same request, so
+    // pagination metadata no longer costs a second round trip to Supabase.
     let query = supabaseAdmin
         .from('recipes')
         .select(`
@@ -35,7 +38,7 @@ export async function GET(request: Request) {
             photo_secure_url, origin_member_id, cuisine_type, prep_time_minutes,
             cook_time_minutes, servings, tags, privacy, created_at, updated_at,
             family_members ( id, name:full_name )
-        `)
+        `, { count: 'exact' })
         .eq('privacy', 'public')
         .order('created_at', { ascending: false })
         .range(params.offset, params.offset + params.limit - 1);
@@ -53,23 +56,11 @@ export async function GET(request: Request) {
         query = query.or(`title.ilike.%${params.search}%,description.ilike.%${params.search}%`);
     }
 
-    const { data, error } = await query;
+    const { data, error, count } = await query;
 
     if (error) return serverError('Database error', error.message);
 
     // Total matching rows (ignoring limit/offset) for pagination metadata.
-    let countQuery = supabaseAdmin
-        .from('recipes')
-        .select('id', { count: 'exact', head: true })
-        .eq('privacy', 'public');
-    if (params.origin_member_id) countQuery = countQuery.eq('origin_member_id', params.origin_member_id);
-    if (params.cuisine_type) countQuery = countQuery.eq('cuisine_type', params.cuisine_type);
-    if (params.tag) countQuery = countQuery.contains('tags', [params.tag]);
-    if (params.search) {
-        countQuery = countQuery.or(`title.ilike.%${params.search}%,description.ilike.%${params.search}%`);
-    }
-    const { count } = await countQuery;
-
     return NextResponse.json({
         recipes: data ?? [],
         pagination: {
@@ -78,5 +69,7 @@ export async function GET(request: Request) {
             count: count ?? 0,
             total: count ?? 0,
         },
+    }, {
+        headers: { 'Cache-Control': PUBLIC_LIST_CACHE },
     });
 }

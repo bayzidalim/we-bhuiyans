@@ -7,6 +7,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin, badRequest, serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
+import { revalidateMedia } from '@/app/lib/revalidatePublic';
 
 interface AlbumWithCover {
   id: string;
@@ -114,5 +115,6 @@ export async function POST(request: Request) {
     } catch { /* non-blocking */ }
   })();
 
+  revalidateMedia();
   return NextResponse.json(data, { status: 201 });
 }

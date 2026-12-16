@@ -10,6 +10,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireAdmin, serverError, badRequest, notFound } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
+import { revalidateMembers } from '@/app/lib/revalidatePublic';
 
 const ProfileUpdateSchema = z.object({
     biography: z.string().max(5000).nullable().optional(),
@@ -57,5 +58,6 @@ export async function PUT(
         return serverError('Database error', error.message);
     }
 
+    revalidateMembers();
     return NextResponse.json(data);
 }

@@ -10,7 +10,20 @@ import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
-export const dynamic = 'force-dynamic';
+// Statically regenerated every 5 minutes and served from the CDN. Next 16 only
+// applies `revalidate` to a dynamic segment when `generateStaticParams` exists,
+// so we enumerate the public recipe ids at build time; ids created later are
+// still rendered on demand (`dynamicParams` stays true by default).
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+    const { data } = await supabaseAdmin
+        .from('recipes')
+        .select('id')
+        .eq('privacy', 'public')
+        .limit(500);
+    return (data ?? []).map((r: { id: string }) => ({ id: r.id }));
+}
 
 interface RecipeDetail {
     id: string;

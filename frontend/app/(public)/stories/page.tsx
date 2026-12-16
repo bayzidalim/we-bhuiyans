@@ -1,9 +1,32 @@
+import { unstable_cache } from 'next/cache';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 import { Story, StoryImage } from '@/app/types/archive';
 import StoryCard from './StoryCard';
 import StorySubmitForm from './StorySubmitForm';
 
-export const dynamic = 'force-dynamic';
+// The page reads `searchParams` (q/language) and filters in memory, so it is
+// rendered per request. Cache the underlying published-stories query so the
+// request no longer pays a ~250ms round trip to Supabase (ap-south-1) and the
+// download of every story body on each visit.
+const getPublishedStories = unstable_cache(
+  async () => {
+    const { data, error } = await supabaseAdmin
+      .from('stories')
+      .select(`
+        id, title, content, language, published, created_at, updated_at,
+        story_images ( id, secure_url, width, height, caption, created_at )
+      `)
+      .eq('published', true)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error('[stories/page] Failed to fetch stories from Supabase:', error);
+    }
+    return data ?? [];
+  },
+  ['published-stories'],
+  { revalidate: 300, tags: ['stories'] }
+);
 
 interface StoryRow {
   id: string;
@@ -36,20 +59,9 @@ export default async function StoriesPage({
   const queryText = params?.q?.trim() ?? '';
   const language = params?.language ?? 'all';
 
-  const { data, error } = await supabaseAdmin
-    .from('stories')
-    .select(`
-      id, title, content, language, published, created_at, updated_at,
-      story_images ( id, secure_url, width, height, caption, created_at )
-    `)
-    .eq('published', true)
-    .order('created_at', { ascending: false });
+  const data = await getPublishedStories();
 
-  if (error) {
-    console.error('[stories/page] Failed to fetch stories from Supabase:', error);
-  }
-
-  const stories: Story[] = ((data ?? []) as StoryRow[])
+  const stories: Story[] = (data as StoryRow[])
     .filter((s) => {
       const matchesLanguage = language === 'all' || s.language === language;
       const haystack = `${s.title} ${s.content ?? ''}`.toLowerCase();

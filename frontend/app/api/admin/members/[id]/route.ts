@@ -8,6 +8,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin, badRequest, notFound, serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
+import { revalidateMembers } from '@/app/lib/revalidatePublic';
 
 export async function GET(
   request: Request,
@@ -58,6 +59,7 @@ export async function PUT(
     .single();
 
   if (error || !data) return notFound('Member not found');
+  revalidateMembers();
   return NextResponse.json(data);
 }
 
@@ -87,5 +89,6 @@ export async function DELETE(
     return serverError('Database error', error.message);
   }
   if (!data) return notFound('Member not found');
+  revalidateMembers();
   return NextResponse.json({ message: 'Member deleted', id });
 }

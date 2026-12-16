@@ -10,6 +10,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin, serverError, badRequest } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 import { EventCreateSchema } from '@/app/lib/eventSchema';
+import { revalidateEvents } from '@/app/lib/revalidatePublic';
 
 export async function GET(request: Request) {
     const adminResult = await requireAdmin(request);
@@ -73,5 +74,6 @@ export async function POST(request: Request) {
 
     if (error) return serverError('Database error', error.message);
 
+    revalidateEvents();
     return NextResponse.json(data, { status: 201 });
 }

@@ -4,7 +4,20 @@ import Link from 'next/link';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 import { Story } from '@/app/types/archive';
 
-export const dynamic = 'force-dynamic';
+// Statically regenerated every 5 minutes and served from the CDN. Next 16 only
+// applies `revalidate` to a dynamic segment when `generateStaticParams` exists,
+// so we enumerate the published story ids at build time; ids created later are
+// still rendered on demand (`dynamicParams` stays true by default).
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+  const { data } = await supabaseAdmin
+    .from('stories')
+    .select('id')
+    .eq('published', true)
+    .limit(500);
+  return (data ?? []).map((s: { id: string }) => ({ id: s.id }));
+}
 
 function storyParagraphs(content: string) {
   return content

@@ -6,6 +6,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin, notFound, serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
+import { revalidateStories } from '@/app/lib/revalidatePublic';
 
 export async function DELETE(
   request: Request,
@@ -28,5 +29,6 @@ export async function DELETE(
   if (error) return serverError('Failed to delete story image', error.message);
   if (!data) return notFound('Story image not found');
 
+  revalidateStories();
   return NextResponse.json({ message: 'Story image deleted', id: data.id });
 }

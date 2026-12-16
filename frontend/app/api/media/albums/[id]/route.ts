@@ -7,6 +7,7 @@
 
 import { NextResponse } from 'next/server';
 import { notFound, serverError } from '@/app/lib/authHelpers';
+import { PUBLIC_ITEM_CACHE } from '@/app/lib/httpCache';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
 export async function GET(
@@ -35,5 +36,7 @@ export async function GET(
   return NextResponse.json({
     ...albumRes.data,
     photos: photosRes.data ?? [],
+  }, {
+    headers: { 'Cache-Control': PUBLIC_ITEM_CACHE },
   });
 }

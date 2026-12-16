@@ -11,6 +11,7 @@
 import { NextResponse } from 'next/server';
 import { serverError } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
+import { PUBLIC_LIST_CACHE } from '@/app/lib/httpCache';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -27,5 +28,7 @@ export async function GET(request: Request) {
     return serverError('Search error', error.message);
   }
 
-  return NextResponse.json(data ?? { tree_people: [], social_members: [], stories: [], photos: [] });
+  return NextResponse.json(data ?? { tree_people: [], social_members: [], stories: [], photos: [] }, {
+    headers: { 'Cache-Control': PUBLIC_LIST_CACHE },
+  });
 }

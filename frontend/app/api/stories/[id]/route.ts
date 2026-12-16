@@ -8,6 +8,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin, notFound } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
+import { revalidateStories } from '@/app/lib/revalidatePublic';
 
 export async function GET(
   request: Request,
@@ -69,6 +70,7 @@ export async function PUT(
     .single();
 
   if (error || !data) return notFound('Story not found');
+  revalidateStories();
   return NextResponse.json(data);
 }
 
@@ -89,5 +91,6 @@ export async function DELETE(
     .single();
 
   if (error || !data) return notFound('Story not found');
+  revalidateStories();
   return NextResponse.json({ message: 'Story deleted', id: data.id });
 }

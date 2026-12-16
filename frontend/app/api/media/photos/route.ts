@@ -7,6 +7,7 @@
 
 import { NextResponse } from 'next/server';
 import { serverError } from '@/app/lib/authHelpers';
+import { PUBLIC_LIST_CACHE } from '@/app/lib/httpCache';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
 interface PhotoWithAlbum {
@@ -67,5 +68,7 @@ export async function GET(request: Request) {
     };
   });
 
-  return NextResponse.json(photos);
+  return NextResponse.json(photos, {
+    headers: { 'Cache-Control': PUBLIC_LIST_CACHE },
+  });
 }

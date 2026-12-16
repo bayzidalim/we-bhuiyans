@@ -8,8 +8,9 @@
 import Link from 'next/link';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 3600; // 1 hour
+// Statically regenerated every 5 minutes and served from the CDN, so repeat
+// visits skip the serverless function and the Supabase round trip entirely.
+export const revalidate = 300;
 
 interface TimelineEvent {
     id: string;

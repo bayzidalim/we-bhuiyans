@@ -7,6 +7,7 @@ import { NextResponse } from 'next/server';
 import { requireAdmin, serverError, badRequest, notFound } from '@/app/lib/authHelpers';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 import { EventUpdateSchema } from '@/app/lib/eventSchema';
+import { revalidateEvents } from '@/app/lib/revalidatePublic';
 
 export async function PUT(
     request: Request,
@@ -42,6 +43,7 @@ export async function PUT(
         return serverError('Database error', error.message);
     }
 
+    revalidateEvents();
     return NextResponse.json(data);
 }
 
@@ -60,5 +62,6 @@ export async function DELETE(
 
     if (error) return serverError('Database error', error.message);
 
+    revalidateEvents();
     return NextResponse.json({ success: true, id });
 }

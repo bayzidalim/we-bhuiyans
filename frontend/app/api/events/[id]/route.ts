@@ -5,6 +5,7 @@
 import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/app/lib/supabaseServer';
 import { serverError, notFound } from '@/app/lib/authHelpers';
+import { PUBLIC_ITEM_CACHE } from '@/app/lib/httpCache';
 
 export async function GET(
     _request: Request,
@@ -31,5 +32,7 @@ export async function GET(
         return serverError('Database error', error.message);
     }
 
-    return NextResponse.json(data);
+    return NextResponse.json(data, {
+        headers: { 'Cache-Control': PUBLIC_ITEM_CACHE },
+    });
 }
