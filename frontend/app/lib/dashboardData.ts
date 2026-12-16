@@ -78,8 +78,8 @@ export async function getDashboardData(): Promise<DashboardData> {
     // 1) Family stats
     const [membersCount, livingCount, deceasedCount, photosCount, storiesCount, eventsCount, recipesCount] = await Promise.all([
         supabaseAdmin.from('family_members').select('id', { count: 'exact', head: true }).eq('privacy', 'public'),
-        supabaseAdmin.from('family_members').select('id', { count: 'exact', head: true }).eq('privacy', 'public').eq('status', 'living'),
-        supabaseAdmin.from('family_members').select('id', { count: 'exact', head: true }).eq('privacy', 'public').eq('status', 'deceased'),
+        supabaseAdmin.from('family_members').select('id', { count: 'exact', head: true }).eq('privacy', 'public').is('death_year', null),
+        supabaseAdmin.from('family_members').select('id', { count: 'exact', head: true }).eq('privacy', 'public').not('death_year', 'is', null),
         supabaseAdmin.from('photos').select('id', { count: 'exact', head: true }),
         supabaseAdmin.from('stories').select('id', { count: 'exact', head: true }).eq('published', true),
         supabaseAdmin.from('events').select('id', { count: 'exact', head: true }).eq('privacy', 'public'),
@@ -101,7 +101,7 @@ export async function getDashboardData(): Promise<DashboardData> {
         .from('events')
         .select(`
             id, title, event_date, event_type, member_id,
-            family_members ( id, name )
+            family_members ( id, name:full_name )
         `)
         .eq('privacy', 'public')
         .gte('event_date', today)

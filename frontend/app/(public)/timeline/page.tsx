@@ -78,7 +78,7 @@ export default async function TimelinePage() {
         .from('events')
         .select(`
             id, title, description, event_date, date_precision, event_type, location, member_id,
-            family_members ( id, name )
+            family_members ( id, name:full_name )
         `)
         .eq('privacy', 'public')
         .order('event_date', { ascending: true })

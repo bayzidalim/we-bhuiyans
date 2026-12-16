@@ -41,7 +41,7 @@ export async function GET(request: Request) {
             id, member_id, title, description, event_date, date_precision,
             event_type, location, latitude, longitude, related_event_id,
             privacy, created_at, updated_at,
-            family_members ( id, name )
+            family_members ( id, name:full_name )
         `)
         .eq('privacy', 'public')
         .order('event_date', { ascending: true })

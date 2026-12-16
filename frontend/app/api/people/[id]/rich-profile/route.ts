@@ -19,7 +19,7 @@ export async function GET(
         const { data: member, error: memberError } = await supabaseAdmin
             .from('family_members')
             .select(`
-                id, name, gender, birth_year, death_year, status,
+                id, full_name, gender, birth_year, death_year,
                 biography, photo_public_id, photo_secure_url,
                 place_of_birth, place_of_death, occupation, privacy
             `)

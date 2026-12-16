@@ -18,12 +18,10 @@ export const dynamic = 'force-dynamic';
 interface RichProfileData {
     member: {
         id: string;
-        name: string;
+        full_name: string;
         gender: string;
         birth_year: number | null;
         death_year: number | null;
-        status: string;
-        notes: string | null;
         biography: string | null;
         photo_secure_url: string | null;
         place_of_birth: string | null;
@@ -70,7 +68,7 @@ async function fetchRichProfile(id: string): Promise<RichProfileData | null> {
         const { data: member, error: memberError } = await supabaseAdmin
             .from('family_members')
             .select(`
-                id, name, gender, birth_year, death_year, status, notes,
+                id, full_name, gender, birth_year, death_year,
                 biography, photo_secure_url,
                 place_of_birth, place_of_death, occupation, privacy
             `)
@@ -173,7 +171,7 @@ export default async function RichProfilePage({ params }: { params: Promise<{ id
     }
 
     const { member, events, achievements, documents, recipes } = data;
-    const isDeceased = member.status === 'deceased';
+    const isDeceased = member.death_year !== null;
     const lifeSpan = `${formatYear(member.birth_year)} – ${isDeceased ? formatYear(member.death_year, 'present') : 'present'}`;
 
     return (
@@ -186,7 +184,7 @@ export default async function RichProfilePage({ params }: { params: Promise<{ id
                             {member.photo_secure_url ? (
                                 <Image
                                     src={member.photo_secure_url}
-                                    alt={member.name}
+                                    alt={member.full_name}
                                     fill
                                     sizes="(max-width: 768px) 160px, 224px"
                                     className="object-cover"
@@ -207,7 +205,7 @@ export default async function RichProfilePage({ params }: { params: Promise<{ id
                             </span>
                         )}
                         <h1 className="text-3xl md:text-5xl font-serif font-medium text-gray-900 tracking-tight leading-tight mb-3">
-                            {member.name}
+                            {member.full_name}
                         </h1>
                         <p className="text-lg text-amber-700 font-light mb-6">{lifeSpan}</p>
 
@@ -310,7 +308,7 @@ export default async function RichProfilePage({ params }: { params: Promise<{ id
                 {recipes.length > 0 && (
                     <section>
                         <h2 className="text-2xl font-serif text-gray-900 mb-4">
-                            Recipes from {member.name}
+                            Recipes from {member.full_name}
                         </h2>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             {recipes.map((r) => (
@@ -381,16 +379,6 @@ export default async function RichProfilePage({ params }: { params: Promise<{ id
                     </section>
                 )}
 
-                {member.notes && (
-                    <section className="card-soft-border p-6 md:p-8 bg-amber-50/50">
-                        <h2 className="text-lg font-serif text-gray-900 mb-2">
-                            Notes
-                        </h2>
-                        <p className="text-sm text-gray-600 font-light leading-relaxed whitespace-pre-wrap">
-                            {member.notes}
-                        </p>
-                    </section>
-                )}
             </div>
         </main>
     );

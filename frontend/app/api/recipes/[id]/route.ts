@@ -18,7 +18,7 @@ export async function GET(
             id, title, description, ingredients, instructions, photo_public_id,
             photo_secure_url, origin_member_id, cuisine_type, prep_time_minutes,
             cook_time_minutes, servings, tags, privacy, created_at, updated_at,
-            family_members ( id, name )
+            family_members ( id, name:full_name )
         `)
         .eq('id', id)
         .eq('privacy', 'public')

@@ -11,22 +11,26 @@
 -- =============================================================================
 
 -- Helper: check if current user is admin
--- This assumes platform_members has an `is_admin` boolean (already in your schema)
--- or a role-based check. We follow your existing pattern.
+-- platform_members links to auth.users via `auth_user_id` (see
+-- social-rls-policies.sql / admin-status-compatibility.sql). Accepts both the
+-- boolean `is_admin` flag and the `admin` role, and both the current 'active'
+-- status and the legacy 'approved' status.
 
-CREATE OR REPLACE FUNCTION is_current_user_admin()
+CREATE OR REPLACE FUNCTION public.is_current_user_admin()
 RETURNS BOOLEAN
 LANGUAGE sql
 SECURITY DEFINER
 STABLE
+SET search_path = public
 AS $$
-    SELECT EXISTS (
-        SELECT 1 FROM platform_members
-        WHERE user_id = auth.uid()
-          AND is_admin = true
-          AND status = 'active'
-    );
+    SELECT COALESCE(bool_or(pm.role = 'admin' OR pm.is_admin = true), false)
+    FROM public.platform_members pm
+    WHERE pm.auth_user_id = auth.uid()
+      AND pm.status IN ('active', 'approved');
 $$;
+
+REVOKE ALL ON FUNCTION public.is_current_user_admin() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_current_user_admin() TO anon, authenticated;
 
 -- -----------------------------------------------------------------------------
 -- EVENTS

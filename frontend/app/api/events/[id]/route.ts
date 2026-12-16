@@ -18,7 +18,7 @@ export async function GET(
             id, member_id, title, description, event_date, date_precision,
             event_type, location, latitude, longitude, related_event_id,
             privacy, created_at, updated_at,
-            family_members ( id, name )
+            family_members ( id, name:full_name )
         `)
         .eq('id', id)
         .eq('privacy', 'public')

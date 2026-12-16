@@ -26,7 +26,7 @@ export async function GET(request: Request) {
                 id, member_id, title, description, event_date, date_precision,
                 event_type, location, latitude, longitude, privacy,
                 created_at, updated_at,
-                family_members ( id, name )
+                family_members ( id, name:full_name )
             `)
             .order('event_date', { ascending: false })
             .range(offset, offset + limit - 1),

@@ -50,7 +50,7 @@ export async function GET(request: Request) {
             .from('events')
             .select(`
                 id, member_id, title, description, event_date, event_type,
-                family_members ( id, name )
+                family_members ( id, name:full_name )
             `)
             .eq('privacy', 'public')
             .gte('event_date', startDate)
@@ -64,7 +64,7 @@ export async function GET(request: Request) {
         // 2) Fetch family members with birth/death years for recurring events
         const { data: members, error: membersError } = await supabaseAdmin
             .from('family_members')
-            .select('id, name, birth_year, death_year, status')
+            .select('id, full_name, birth_year, death_year')
             .eq('privacy', 'public')
             .not('birth_year', 'is', null);
 
@@ -90,6 +90,8 @@ export async function GET(request: Request) {
         }
 
         // Add recurring birthdays and death anniversaries
+        // NOTE: family_members has no `status` column — deceased is derived from
+        // the presence of `death_year`.
         for (const m of members ?? []) {
             if (m.birth_year) {
                 // We need full date, but we only have year. Use Jan 1 placeholder.
@@ -98,29 +100,29 @@ export async function GET(request: Request) {
                 if (birthDate >= startDate && birthDate <= endDate) {
                     calendarEvents.push({
                         id: `birthday-${m.id}-${year}`,
-                        title: `${m.name}'s Birthday`,
+                        title: `${m.full_name}'s Birthday`,
                         description: `Born in ${m.birth_year}`,
                         event_date: birthDate,
                         event_type: 'birth',
                         source: 'birthday',
                         member_id: m.id,
-                        member_name: m.name,
+                        member_name: m.full_name,
                     });
                 }
             }
 
-            if (m.death_year && m.status === 'deceased') {
+            if (m.death_year) {
                 const deathDate = `${year}-${String(1).padStart(2, '0')}-${String(1).padStart(2, '0')}`;
                 if (deathDate >= startDate && deathDate <= endDate) {
                     calendarEvents.push({
                         id: `death-anni-${m.id}-${year}`,
-                        title: `${m.name} Death Anniversary`,
-                        description: `Remembering ${m.name} (${m.death_year})`,
+                        title: `${m.full_name} Death Anniversary`,
+                        description: `Remembering ${m.full_name} (${m.death_year})`,
                         event_date: deathDate,
                         event_type: 'death',
                         source: 'death_anniversary',
                         member_id: m.id,
-                        member_name: m.name,
+                        member_name: m.full_name,
                     });
                 }
             }

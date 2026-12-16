@@ -23,7 +23,7 @@ export async function GET(request: Request) {
                 id, title, description, ingredients, instructions, photo_public_id,
                 photo_secure_url, origin_member_id, cuisine_type, prep_time_minutes,
                 cook_time_minutes, servings, tags, privacy, created_at, updated_at,
-                family_members ( id, name )
+                family_members ( id, name:full_name )
             `)
             .order('created_at', { ascending: false })
             .range(offset, offset + limit - 1),

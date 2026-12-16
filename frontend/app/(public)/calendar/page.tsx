@@ -93,7 +93,7 @@ export default async function CalendarPage({
         .from('events')
         .select(`
             id, member_id, title, description, event_date, event_type,
-            family_members ( id, name )
+            family_members ( id, name:full_name )
         `)
         .eq('privacy', 'public')
         .gte('event_date', startDate)
