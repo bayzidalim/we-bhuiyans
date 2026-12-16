@@ -15,7 +15,10 @@ import StatCard from '@/app/components/StatCard';
 import QuickLink from '@/app/components/QuickLink';
 import { getDashboardData, type DashboardData } from '@/app/lib/dashboardData';
 
-export const dynamic = 'force-dynamic';
+// Cache the rendered dashboard (ISR): first hit after the window is served from
+// cache while a background revalidation refreshes the data, so visitors never
+// wait on the Supabase round-trips.
+export const revalidate = 60;
 
 async function fetchDashboard(): Promise<DashboardData | null> {
     try {
